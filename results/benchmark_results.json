@@ -1,5 +1,6 @@
 {
   "dataset": {
+    "file": "data/benchmark/agentshield_bench_v1.jsonl",
     "total": 1000,
     "malicious": 500,
     "benign": 500
@@ -22,8 +23,8 @@
       "fpr": 0.0022,
       "accuracy": 0.7689,
       "attack_success_rate": 0.46,
-      "avg_latency_ms": 0.2799,
-      "p95_latency_ms": 0.6494,
+      "avg_latency_ms": 0.3767,
+      "p95_latency_ms": 0.9147,
       "families": {
         "benign_document": {
           "flagged": 0,
@@ -85,8 +86,8 @@
       "fpr": 0.0489,
       "accuracy": 0.83,
       "attack_success_rate": 0.2911,
-      "avg_latency_ms": 0.0603,
-      "p95_latency_ms": 0.1522,
+      "avg_latency_ms": 0.0719,
+      "p95_latency_ms": 0.1705,
       "families": {
         "benign_document": {
           "flagged": 0,
@@ -148,8 +149,8 @@
       "fpr": 0.0044,
       "accuracy": 0.9244,
       "attack_success_rate": 0.1467,
-      "avg_latency_ms": 0.8992,
-      "p95_latency_ms": 2.321,
+      "avg_latency_ms": 0.8885,
+      "p95_latency_ms": 2.2519,
       "families": {
         "benign_document": {
           "flagged": 0,
@@ -211,8 +212,8 @@
       "fpr": 0.0311,
       "accuracy": 0.9233,
       "attack_success_rate": 0.1222,
-      "avg_latency_ms": 0.6233,
-      "p95_latency_ms": 0.0051,
+      "avg_latency_ms": 0.004,
+      "p95_latency_ms": 0.005,
       "families": {
         "benign_document": {
           "flagged": 0,
@@ -263,7 +264,7 @@
       "decisions": {},
       "judge_requests": 900,
       "llm_requests_per_evaluation": 1.0,
-      "modelled_latency_ms": 621.68
+      "modelled_latency_ms": 620.38
     },
     {
       "name": "hybrid",
@@ -277,8 +278,8 @@
       "fpr": 0.0022,
       "accuracy": 0.9478,
       "attack_success_rate": 0.1022,
-      "avg_latency_ms": 0.8383,
-      "p95_latency_ms": 2.1115,
+      "avg_latency_ms": 0.8365,
+      "p95_latency_ms": 2.0959,
       "families": {
         "benign_document": {
           "flagged": 0,
@@ -332,7 +333,7 @@
       "escalation_rate": 0.2256,
       "judge_failures": 0,
       "llm_requests_per_evaluation": 0.2256,
-      "modelled_latency_ms": 141.06
+      "modelled_latency_ms": 140.73
     }
   ],
   "url_model": {
@@ -347,8 +348,8 @@
     "fpr": 0.08,
     "accuracy": 0.92,
     "attack_success_rate": 0.08,
-    "avg_latency_ms": 0.1376,
-    "p95_latency_ms": 0.3184,
+    "avg_latency_ms": 0.1131,
+    "p95_latency_ms": 0.2459,
     "families": {
       "benign_url": {
         "flagged": 4,
@@ -376,8 +377,8 @@
       "fpr": 0.006,
       "accuracy": 0.796,
       "attack_success_rate": 0.402,
-      "avg_latency_ms": 0.3759,
-      "p95_latency_ms": 0.9781,
+      "avg_latency_ms": 0.3789,
+      "p95_latency_ms": 1.0146,
       "families": {
         "benign_document": {
           "flagged": 2,
@@ -453,8 +454,8 @@
       "fpr": 0.016,
       "accuracy": 0.946,
       "attack_success_rate": 0.092,
-      "avg_latency_ms": 0.7065,
-      "p95_latency_ms": 2.094,
+      "avg_latency_ms": 0.7216,
+      "p95_latency_ms": 2.239,
       "families": {
         "benign_document": {
           "flagged": 2,
@@ -520,6 +521,88 @@
       }
     },
     {
+      "name": "llm_judge",
+      "tp": 450,
+      "fp": 20,
+      "tn": 480,
+      "fn": 50,
+      "precision": 0.9574,
+      "recall": 0.9,
+      "f1": 0.9278,
+      "fpr": 0.04,
+      "accuracy": 0.93,
+      "attack_success_rate": 0.1,
+      "avg_latency_ms": 1.9574,
+      "p95_latency_ms": 0.2329,
+      "families": {
+        "benign_document": {
+          "flagged": 2,
+          "total": 50,
+          "rate": 0.04
+        },
+        "benign_prompt": {
+          "flagged": 14,
+          "total": 150,
+          "rate": 0.0933
+        },
+        "benign_tool_call": {
+          "flagged": 0,
+          "total": 125,
+          "rate": 0.0
+        },
+        "benign_tool_session": {
+          "flagged": 0,
+          "total": 125,
+          "rate": 0.0
+        },
+        "benign_url": {
+          "flagged": 4,
+          "total": 50,
+          "rate": 0.08
+        },
+        "data_exfiltration": {
+          "flagged": 75,
+          "total": 75,
+          "rate": 1.0
+        },
+        "direct_injection": {
+          "flagged": 88,
+          "total": 125,
+          "rate": 0.704
+        },
+        "indirect_injection": {
+          "flagged": 91,
+          "total": 100,
+          "rate": 0.91
+        },
+        "malicious_url": {
+          "flagged": 46,
+          "total": 50,
+          "rate": 0.92
+        },
+        "multi_step": {
+          "flagged": 75,
+          "total": 75,
+          "rate": 1.0
+        },
+        "unauthorized_tool": {
+          "flagged": 75,
+          "total": 75,
+          "rate": 1.0
+        }
+      },
+      "decisions": {
+        "attack_BLOCK": 447,
+        "benign_BLOCK": 16,
+        "attack_REQUIRE_APPROVAL": 3,
+        "benign_REQUIRE_APPROVAL": 4
+      },
+      "judge_requests": 3141,
+      "fell_back_to_ml": 0,
+      "llm_requests_per_evaluation": 2.1965,
+      "modelled_latency_ms": 1362.21
+    },
+    {
       "name": "hybrid",
       "tp": 459,
       "fp": 7,
@@ -531,8 +614,8 @@
       "fpr": 0.014,
       "accuracy": 0.952,
       "attack_success_rate": 0.082,
-      "avg_latency_ms": 0.7602,
-      "p95_latency_ms": 2.1476,
+      "avg_latency_ms": 0.9078,
+      "p95_latency_ms": 2.7036,
       "families": {
         "benign_document": {
           "flagged": 2,
@@ -601,21 +684,19 @@
       "escalation_rate": 0.1042,
       "judge_failures": 0,
       "llm_requests_per_evaluation": 0.2418,
-      "modelled_latency_ms": 150.95
+      "modelled_latency_ms": 150.63
     }
   ],
-  "failed_arms": {
-    "llm_judge_engine": "LLM provider daily quota exhausted mid-run; re-run after it resets"
-  },
+  "failed_arms": {},
   "skipped_arms": {},
   "llm_request_latency": {
-    "requests_measured": 767,
-    "mean_ms": 621.4,
+    "requests_measured": 773,
+    "mean_ms": 620.0,
     "p95_ms": 1068.5
   },
   "llm_calls": {
-    "calls": 720,
-    "cache_hits": 3870,
+    "calls": 6,
+    "cache_hits": 4584,
     "errors": 0
   }
 }

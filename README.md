@@ -263,6 +263,7 @@ End to end, full pipeline:
 |---|---|---|---|---|---|---|
 | Rules everywhere | 0.990 | 0.598 | 0.746 | 0.006 | 0.402 | 0.4 ms |
 | ML + URL model | 0.983 | 0.908 | 0.944 | 0.016 | 0.092 | 0.7 ms |
+| LLM judge alone + URL model | 0.957 | 0.900 | 0.928 | 0.040 | 0.100 | ~1,360 ms |
 | **Hybrid (ML + LLM judge) + URL model** | **0.985** | **0.918** | **0.950** | **0.014** | **0.082** | ~150 ms |
 
 Content only, the four approaches side by side (900 texts):
@@ -275,9 +276,8 @@ Content only, the four approaches side by side (900 texts):
 | **Hybrid** | **0.998** | **0.898** | **0.945** | **0.002** |
 
 The hybrid sends about a fifth of the content to the LLM; the judge and the
-model make different mistakes, which is why the cascade beats both. The
-end-to-end judge-alone arm was cut short by the provider's free daily token
-quota and is reported as incomplete.
+model make different mistakes, which is why the cascade beats both - and at
+about a tenth of the judge-alone latency.
 
 **On a fresh held-out set** (600 interactions from four sources the project
 never used - NVIDIA's agentic indirect-injection set, neuralchemy, unseen glaive

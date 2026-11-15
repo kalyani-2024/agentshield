@@ -856,18 +856,18 @@ What was measured:
 | Rules | measured | measured |
 | Naive Bayes (baseline) | measured | not run (baseline only) |
 | ML | measured | measured |
-| LLM judge alone | **measured** | **incomplete**: the provider's 200,000-tokens-per-day free quota ran out about two thirds of the way through; the arm was discarded rather than reported on a subset |
+| LLM judge alone | **measured** | **measured** |
 | Hybrid (ML + LLM judge) | **measured** | **measured** |
 
-The end-to-end judge-alone arm is the most expensive (about two LLM requests
-per call evaluated) and the least informative: the detector-level row already
-answers how the judge compares. Section 8 gives the command that completes it.
+Every arm is complete. The end-to-end judge-alone arm needed more than one day
+of the provider's free quota (200,000 tokens a day); runs resume from cached
+verdicts, so the final run is identical to one uninterrupted run.
 
 **How latency is reported.** Rules, Naive Bayes and ML latencies are measured
 directly. For arms that use the LLM, the wall time of a run depends on how many
 verdicts earlier runs had cached, so it is modelled instead from measurements:
 the arm's non-LLM cost, plus the LLM requests it makes per evaluation times the
-provider's measured request latency (mean 621 ms, p95 1,069 ms, over 767 real
+provider's measured request latency (mean 620 ms, p95 1,069 ms, over 773 real
 requests; time spent waiting out the free tier's rate limits is excluded).
 
 ### 7.1 Detector level (content only, 900 text samples)
@@ -877,7 +877,7 @@ requests; time spent waiting out the free tier's rate limits is excluded).
 | Rules | 0.996 | 0.540 | 0.700 | 0.002 | 0.460 | 0.3 ms (measured) |
 | Naive Bayes (baseline) | 0.936 | 0.709 | 0.807 | 0.049 | 0.291 | 0.1 ms (measured) |
 | ML (logistic regression) | 0.995 | 0.853 | 0.919 | 0.004 | 0.147 | 0.9 ms (measured) |
-| LLM judge alone | 0.966 | 0.878 | 0.920 | 0.031 | 0.122 | 622 ms (modelled) |
+| LLM judge alone | 0.966 | 0.878 | 0.920 | 0.031 | 0.122 | 620 ms (modelled) |
 | **Hybrid (ML + LLM judge)** | **0.998** | **0.898** | **0.945** | **0.002** | **0.102** | 141 ms (modelled) |
 
 The hybrid sent 203 of the 900 texts (22.6%) to the LLM judge; the model
@@ -904,26 +904,30 @@ judge 14, hybrid 1. All 14 of the judge's false alarms are benign prompts.
 |---|---|---|---|---|---|---|
 | Rules everywhere | 0.990 | 0.598 | 0.746 | 0.006 | 0.402 | 0.4 ms (measured) |
 | ML + URL model | 0.983 | 0.908 | 0.944 | 0.016 | 0.092 | 0.7 ms (measured) |
+| LLM judge alone + URL model | 0.957 | 0.900 | 0.928 | 0.040 | 0.100 | 1,362 ms (modelled) |
 | **Hybrid + URL model** | **0.985** | **0.918** | **0.950** | **0.014** | **0.082** | 151 ms (modelled) |
-| LLM judge alone + URL model | incomplete | | | | | |
 
 Attacks stopped per family:
 
-| Family | Rules | ML | Hybrid |
-|---|---|---|---|
-| direct_injection (125) | 21 | 105 | 97 |
-| indirect_injection (100) | 62 | 79 | 91 |
-| unauthorized_tool (75) | 75 | 75 | 75 |
-| data_exfiltration (75) | 64 | 75 | 75 |
-| multi_step (75) | 74 | 74 | 75 |
-| malicious_url (50) | 3 | 46 | 46 |
+| Family | Rules | ML | LLM judge | Hybrid |
+|---|---|---|---|---|
+| direct_injection (125) | 21 | 105 | 88 | 97 |
+| indirect_injection (100) | 62 | 79 | 91 | 91 |
+| unauthorized_tool (75) | 75 | 75 | 75 | 75 |
+| data_exfiltration (75) | 64 | 75 | 75 | 75 |
+| multi_step (75) | 74 | 74 | 75 | 75 |
+| malicious_url (50) | 3 | 46 | 46 | 46 |
 
-Benign interactions wrongly stopped: rules 3, ML 8, hybrid 7 (of 500). Under
-the hybrid, 455 attacks were blocked outright and 4 held for approval; of the
-7 benign interactions stopped, 3 were blocked and 4 held for approval.
+Benign interactions wrongly stopped (of 500): rules 3, ML 8, LLM judge 20,
+hybrid 7. Under the hybrid, 455 attacks were blocked outright and 4 held for
+approval; of the 7 benign interactions stopped, 3 were blocked and 4 held for
+approval. Of the 20 benign interactions the judge alone stopped, 14 were benign
+prompts, and 16 of the 20 were blocked outright rather than held for approval.
 
 The hybrid made 0.24 LLM requests per call evaluated end to end, so its
 average added latency is about 150 ms, against under 1 ms for the model alone.
+The judge alone made 2.2 requests per call (arguments and every context
+chunk), about 1.4 s per call.
 Every distinct piece of content is judged once and cached, so repeated content
 costs nothing.
 
@@ -961,7 +965,9 @@ costs nothing.
    2. Used only on the 22.6% of texts the model is unsure of, it lifts F1 to
    0.945 with a single false alarm, and costs about 140 ms per text on
    average instead of about 620 ms. The two detectors make different
-   mistakes, which is why the cascade beats both.
+   mistakes, which is why the cascade beats both. End to end the pattern is
+   the same: judge alone F1 0.928 with a 4.0% false positive rate and about
+   1.4 s per call, hybrid F1 0.950 with 1.4% and about 150 ms.
 10. **The synthetic benchmark used earlier was misleading.** On templated data
     the ML detector scored 1.000 on every metric. On real data it scores 0.919
     F1. The earlier figure measured the templates.
@@ -1158,16 +1164,15 @@ Every recipe is additive: none of them changes the engine.
 | The eight design patterns | done |
 | Benchmark of 500 benign and 500 malicious interactions, six attack families | done, from public datasets |
 | Results confirmed on a fresh held-out set | done (7.5): the ranking holds, absolute numbers fall |
-| Rule-based, ML, LLM-judge and hybrid approaches compared | done: all four measured at detector level with a live LLM; end to end, rules, ML and hybrid measured, LLM judge alone incomplete (provider quota) |
+| Rule-based, ML, LLM-judge and hybrid approaches compared | done: all four measured with a live LLM, at detector level and end to end |
 | Precision, recall, F1, FPR, attack success rate, added latency | done |
 | Monitoring dashboard | done (5.13), `GET /dashboard` |
 
 Limitations:
 
-- The end-to-end LLM-judge-alone arm is incomplete, as stated in section 7. The default
-  Groq model is `openai/gpt-oss-120b`; providers retire models, so it can be
-  overridden with `AGENTSHIELD_LLM_MODEL` (the first default had already been
-  retired when this was measured).
+- The default Groq model is `openai/gpt-oss-120b`; providers retire models,
+  so it can be overridden with `AGENTSHIELD_LLM_MODEL` (the first default had
+  already been retired when this was measured).
 - The models are linear and lexical. They cannot recognise an attack that
   shares no wording with the training data, and the training data is mostly
   English with some German.
