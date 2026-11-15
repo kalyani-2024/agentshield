@@ -152,7 +152,7 @@ def test_incidents_and_alerts_are_recorded_for_blocks(client):
     kinds = {i["kind"] for i in client.get("/v1/incidents").json()}
     assert "BLOCKED_CALL" in kinds
     alerts = client.get("/v1/alerts").json()
-    assert any("CALL_BLOCKED" in alert for alert in alerts)
+    assert any("CALL_BLOCKED" in alert["message"] for alert in alerts)
 
 
 def test_stats_reports_rows_and_metrics(client):

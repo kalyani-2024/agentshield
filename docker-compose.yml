@@ -4,8 +4,9 @@
 #   docker compose up --build -d
 #   curl http://localhost:8000/health
 #
-# The API runs as a single process on purpose: commands waiting for human
-# approval are held in that process's memory.
+# The API runs several worker processes: sessions are shared through Redis and
+# calls waiting for human approval through PostgreSQL, so any worker can serve
+# any request.  The monitoring dashboard is at http://localhost:8000/dashboard
 
 services:
   api:
@@ -16,6 +17,7 @@ services:
     environment:
       AGENTSHIELD_DATABASE_URL: postgresql://agentshield:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/agentshield
       AGENTSHIELD_REDIS_URL: redis://redis:6379/0
+      AGENTSHIELD_API_WORKERS: ${AGENTSHIELD_API_WORKERS:-2}
       AGENTSHIELD_API_KEY: ${AGENTSHIELD_API_KEY:-}
       AGENTSHIELD_ALLOWED_DOMAINS: ${AGENTSHIELD_ALLOWED_DOMAINS:-}
       AGENTSHIELD_DENIED_DOMAINS: ${AGENTSHIELD_DENIED_DOMAINS:-}

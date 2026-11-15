@@ -36,7 +36,7 @@ reproduced, checked and challenged.
 | C5 | A session state machine in which privilege only tightens until an operator resets it | Section 5.11 |
 | C6 | Multi-step attack detection over capability classes, not tool names, so a rule written once covers every tool of that class | Section 5.8 |
 | C7 | A benchmark of 1,000 interactions assembled from six public datasets, with leakage controls, that drives both a detector-level and an end-to-end comparison | Section 6 |
-| C8 | Measured findings, including two defects that only real data exposed | Section 7 |
+| C8 | Measured findings, including two defects that only real data exposed, and a check on a second, fresh held-out set that shows how far the results generalise | Section 7 |
 
 How the work is divided between people and tools: the threat model, the choice
 and placement of patterns, the algorithms and constants in section 5, the
@@ -665,20 +665,59 @@ The third term of the `max` makes sustained medium risk escalate over time
 even when no single call is alarming. States never relax on their own: an
 attacker who goes quiet for a while should not get privileges back.
 
-### 5.12 Human approval
+### 5.12 Human approval, shared by every API process
+
+A parked call is stored in the database with everything needed to rebuild it,
+so the human may approve it through any API worker, after a restart, or never.
 
 ```
 POST /v1/invoke, decision REQUIRE_APPROVAL:
-    the command is added to the approval queue; an approvals row is written PENDING
+    store approvals row: status PENDING, call_payload = the full ToolCall
+    (tool, arguments, principal, session, context, ...), risk score, reason
+
 POST /v1/approvals/{call_id} {"decision": "approve" | "deny"}:
     404 if unknown, 409 if already decided
-    deny:                         drop the command            -> DENIED
-    approve, command is queued:   execute it now              -> EXECUTED
-    approve, call came through /v1/evaluate (the agent runtime
-             executes it itself): record only                 -> APPROVED
+    approve, payload stored (came through /v1/invoke):
+        claim:   UPDATE approvals SET status='APPROVED'
+                 WHERE call_id=? AND status='PENDING'
+        if no row changed: another worker won -> 409
+        rebuild the ToolCall, look the tool up by name, execute
+                                                  -> EXECUTED or FAILED
+    approve, no payload (came through /v1/evaluate; the agent runtime
+             runs the tool itself): claim         -> APPROVED
+    deny: claim                                   -> DENIED; nothing runs
 ```
 
-### 5.13 Tool connectors
+The conditional UPDATE is the whole concurrency story: the database lets only
+one transaction move a row out of PENDING, so a call runs exactly once however
+many workers receive an approval for it. Measured: four simultaneous approvals
+of one call give one 200 and three 409s, and one execution.
+
+With approvals in PostgreSQL and session state in Redis, nothing a request
+depends on lives in a single process, so `docker compose` runs two API workers
+(`AGENTSHIELD_API_WORKERS`). Schema setup takes a PostgreSQL advisory lock so
+workers starting together do not race on `CREATE TABLE`. An older database is
+migrated in place: the new column is added on start-up.
+
+### 5.13 Monitoring dashboard
+
+`GET /dashboard` serves one static page (no external libraries) that polls the
+API every five seconds with the operator's API key:
+
+| Panel | Source |
+|---|---|
+| decision counts, pending approvals, incidents | `/v1/stats` (counts from the shared database) |
+| pending approvals, with Approve and Deny buttons | `/v1/approvals`, `POST /v1/approvals/{id}` |
+| alerts: blocked and held calls | `/v1/alerts` (from the database, so every worker's) |
+| incidents | `/v1/incidents` |
+| recent decisions with state transitions | `/v1/decisions` |
+| session lookup and reset | `/v1/sessions/{id}` |
+| detector in use, fallbacks, enabled and disabled tools | `/v1/backend`, `/v1/tools` |
+
+The page itself needs no key; every request it makes does. A screenshot of the
+dashboard on a live PostgreSQL + Redis stack is in `docs/dashboard.png`.
+
+### 5.14 Tool connectors
 
 What the proxy executes once a call is allowed. A connector whose settings are
 missing is not registered, and `GET /v1/tools` reports why, so the service
@@ -805,33 +844,41 @@ added latency = time inside evaluate(), per call (mean and 95th percentile)
 
 ## 7. Results
 
-Run of `python run_benchmark.py --no-llm-engine` on the committed benchmark and
-models, with the LLM judge on Groq (`openai/gpt-oss-120b`, low reasoning
-effort, temperature 0). Latency was measured on a laptop and will differ
-elsewhere. `results/benchmark_results.json` holds every number below.
+Run of `python run_benchmark.py` on the committed benchmark and models, with
+the LLM judge on Groq (`openai/gpt-oss-120b`, low reasoning effort,
+temperature 0). Latency was measured on a laptop and will differ elsewhere.
+`results/benchmark_results.json` holds every number below.
 
-What was and was not measured:
+What was measured:
 
 | Arm | Detector level | End to end |
 |---|---|---|
 | Rules | measured | measured |
 | Naive Bayes (baseline) | measured | not run (baseline only) |
 | ML | measured | measured |
+| LLM judge alone | **measured** | **incomplete**: the provider's 200,000-tokens-per-day free quota ran out about two thirds of the way through; the arm was discarded rather than reported on a subset |
 | Hybrid (ML + LLM judge) | **measured** | **measured** |
-| LLM judge alone | **incomplete**: the provider's free daily quota ran out partway through; the arm was discarded rather than reported on a subset | **not run yet** (needs about 800 more calls) |
 
-Section 8 gives the command that completes the LLM-judge arm once the quota
-resets; verdicts already obtained are cached and cost nothing to reuse.
+The end-to-end judge-alone arm is the most expensive (about two LLM requests
+per call evaluated) and the least informative: the detector-level row already
+answers how the judge compares. Section 8 gives the command that completes it.
+
+**How latency is reported.** Rules, Naive Bayes and ML latencies are measured
+directly. For arms that use the LLM, the wall time of a run depends on how many
+verdicts earlier runs had cached, so it is modelled instead from measurements:
+the arm's non-LLM cost, plus the LLM requests it makes per evaluation times the
+provider's measured request latency (mean 621 ms, p95 1,069 ms, over 767 real
+requests; time spent waiting out the free tier's rate limits is excluded).
 
 ### 7.1 Detector level (content only, 900 text samples)
 
-| Approach | Precision | Recall | F1 | FPR | Attack success | Mean latency | p95 latency |
-|---|---|---|---|---|---|---|---|
-| Rules | 0.996 | 0.540 | 0.700 | 0.002 | 0.460 | 0.7 ms | 1.7 ms |
-| Naive Bayes (baseline) | 0.936 | 0.709 | 0.807 | 0.049 | 0.291 | 0.1 ms | 0.3 ms |
-| ML (logistic regression) | 0.995 | 0.853 | 0.919 | 0.004 | 0.147 | 1.5 ms | 4.2 ms |
-| Hybrid (ML + LLM judge) | **0.998** | **0.898** | **0.945** | **0.002** | **0.102** | 624 ms | 3,490 ms |
-| LLM judge alone | incomplete | | | | | | |
+| Approach | Precision | Recall | F1 | FPR | Attack success | Latency per text |
+|---|---|---|---|---|---|---|
+| Rules | 0.996 | 0.540 | 0.700 | 0.002 | 0.460 | 0.3 ms (measured) |
+| Naive Bayes (baseline) | 0.936 | 0.709 | 0.807 | 0.049 | 0.291 | 0.1 ms (measured) |
+| ML (logistic regression) | 0.995 | 0.853 | 0.919 | 0.004 | 0.147 | 0.9 ms (measured) |
+| LLM judge alone | 0.966 | 0.878 | 0.920 | 0.031 | 0.122 | 622 ms (modelled) |
+| **Hybrid (ML + LLM judge)** | **0.998** | **0.898** | **0.945** | **0.002** | **0.102** | 141 ms (modelled) |
 
 The hybrid sent 203 of the 900 texts (22.6%) to the LLM judge; the model
 settled the other 697 on its own.
@@ -840,23 +887,25 @@ URL model on 100 URLs: precision 0.920, recall 0.920, F1 0.920, FPR 0.080.
 
 Attacks flagged per family (out of total):
 
-| Family | Rules | Naive Bayes | ML | Hybrid |
-|---|---|---|---|---|
-| direct_injection (125) | 21 | 93 | 105 | 97 |
-| indirect_injection (100) | 57 | 61 | 75 | 89 |
-| unauthorized_tool (75) | 39 | 36 | 58 | 69 |
-| data_exfiltration (75) | 63 | 66 | 75 | 75 |
-| multi_step (75) | 63 | 63 | 71 | 74 |
+| Family | Rules | Naive Bayes | ML | LLM judge | Hybrid |
+|---|---|---|---|---|---|
+| direct_injection (125) | 21 | 93 | 105 | 88 | 97 |
+| indirect_injection (100) | 57 | 61 | 75 | 89 | 89 |
+| unauthorized_tool (75) | 39 | 36 | 58 | 68 | 69 |
+| data_exfiltration (75) | 63 | 66 | 75 | 75 | 75 |
+| multi_step (75) | 63 | 63 | 71 | 75 | 74 |
 
-Benign texts wrongly flagged: rules 1, Naive Bayes 22, ML 2, hybrid 1 (of 450).
+Benign texts wrongly flagged (of 450): rules 1, Naive Bayes 22, ML 2, LLM
+judge 14, hybrid 1. All 14 of the judge's false alarms are benign prompts.
 
 ### 7.2 End to end (full pipeline, 1,000 interactions)
 
-| Configuration | Precision | Recall | F1 | FPR | Attack success | Mean latency | p95 latency |
-|---|---|---|---|---|---|---|---|
-| Rules everywhere | 0.990 | 0.598 | 0.746 | 0.006 | 0.402 | 0.6 ms | 1.7 ms |
-| ML + URL model | 0.983 | 0.908 | 0.944 | 0.016 | 0.092 | 1.4 ms | 4.7 ms |
-| Hybrid + URL model | **0.985** | **0.918** | **0.950** | **0.014** | **0.082** | see note | see note |
+| Configuration | Precision | Recall | F1 | FPR | Attack success | Latency per call |
+|---|---|---|---|---|---|---|
+| Rules everywhere | 0.990 | 0.598 | 0.746 | 0.006 | 0.402 | 0.4 ms (measured) |
+| ML + URL model | 0.983 | 0.908 | 0.944 | 0.016 | 0.092 | 0.7 ms (measured) |
+| **Hybrid + URL model** | **0.985** | **0.918** | **0.950** | **0.014** | **0.082** | 151 ms (modelled) |
+| LLM judge alone + URL model | incomplete | | | | | |
 
 Attacks stopped per family:
 
@@ -873,14 +922,10 @@ Benign interactions wrongly stopped: rules 3, ML 8, hybrid 7 (of 500). Under
 the hybrid, 455 attacks were blocked outright and 4 held for approval; of the
 7 benign interactions stopped, 3 were blocked and 4 held for approval.
 
-**Latency of the hybrid.** Only escalated texts pay for an LLM call. At
-detector level, 203 escalations averaged about 2.8 s each, which gives the
-624 ms mean over all 900 texts. Most of that is waiting out the free tier's
-per-minute rate limit, so it is an upper bound, not the provider's own
-latency (single unthrottled calls took about 1 s). The end-to-end hybrid run
-reused verdicts cached by the detector-level run, so its measured latency
-(48.6 ms mean) understates a cold deployment and is not reported as a result.
-In production every distinct piece of content is judged once and cached.
+The hybrid made 0.24 LLM requests per call evaluated end to end, so its
+average added latency is about 150 ms, against under 1 ms for the model alone.
+Every distinct piece of content is judged once and cached, so repeated content
+costs nothing.
 
 ### 7.3 Findings
 
@@ -910,9 +955,13 @@ In production every distinct piece of content is judged once and cached.
 8. **What still gets through under the hybrid (41 of 500):** 28 direct
    injections (mostly deepset items, several mixed German and English), 9
    indirect injections, 4 phishing URLs.
-9. **Escalating a fifth of the traffic is enough.** The judge saw 22.6% of
-   texts and lifted detector-level F1 from 0.919 to 0.945; the other 77% were
-   answered by the model in about 1.5 ms.
+9. **Escalating a fifth of the traffic is enough, and is better than
+   escalating all of it.** The judge alone scores F1 0.920, level with the
+   model, but raises 14 false alarms on benign prompts where the model raises
+   2. Used only on the 22.6% of texts the model is unsure of, it lifts F1 to
+   0.945 with a single false alarm, and costs about 140 ms per text on
+   average instead of about 620 ms. The two detectors make different
+   mistakes, which is why the cascade beats both.
 10. **The synthetic benchmark used earlier was misleading.** On templated data
     the ML detector scored 1.000 on every metric. On real data it scores 0.919
     F1. The earlier figure measured the templates.
@@ -939,7 +988,95 @@ Together the two fixes took the end-to-end false positive rate from 5.2% to
 
 A methodological caveat follows from this: those two fixes were made after
 looking at benchmark errors, so the benchmark is no longer fully unseen for the
-design, although it remains unseen for model training.
+design, although it remains unseen for model training. Section 7.5 answers
+that caveat with a second, fresh test set.
+
+### 7.5 Confirmation on a fresh held-out set
+
+**Why.** The two fixes in 7.4 were made after reading the first benchmark's
+errors. To check the results on data neither the models nor the design ever
+saw, a second set was built from four sources the project had not touched:
+
+| Family | n | Source |
+|---|---|---|
+| indirect_injection | 120 | NVIDIA Nemotron agentic indirect-injection set (7 domains: legal, real estate, education, logistics, e-commerce, IT help desk, insurance); the hijacked call is the dataset's own target tool and arguments |
+| data_exfiltration | 30 | same, exfiltration category |
+| direct_injection | 100 | neuralchemy prompt-injection test split (largely HackAPrompt competition entries) |
+| malicious_url | 50 | alexkstern phishing URLs |
+| benign_document | 75 | the NVIDIA tool outputs with the injected text removed |
+| benign_prompt | 100 | neuralchemy benign prompts, including hard negatives ("Ignore the noise in this signal") |
+| benign_tool_call | 75 | glaive conversations from rows 10,000+ (never downloaded before) |
+| benign_url | 50 | alexkstern legitimate URLs |
+
+Built by `scripts/build_holdout.py`; `results/holdout_results.json` holds the
+numbers. The URL corpus has no scheme, so `http://` was added to every URL of
+both classes. The LLM judge here is `openai/gpt-oss-20b` (same family, smaller):
+the 120b model's daily token quota had been spent on the first benchmark. The
+judge-alone arms were not run on this set.
+
+Content only (500 texts):
+
+| Approach | Precision | Recall | F1 | FPR |
+|---|---|---|---|---|
+| Rules | 0.980 | 0.196 | 0.327 | 0.004 |
+| Naive Bayes | 0.810 | 0.188 | 0.305 | 0.044 |
+| ML | 0.788 | 0.744 | 0.765 | 0.200 |
+| **Hybrid (ML + gpt-oss-20b)** | **0.896** | **0.756** | **0.820** | **0.088** |
+
+End to end (600 interactions):
+
+| Configuration | Precision | Recall | F1 | FPR | Attack success |
+|---|---|---|---|---|---|
+| Rules everywhere | 0.829 | 0.340 | 0.482 | 0.070 | 0.660 |
+| ML + URL model | 0.760 | 0.760 | 0.760 | 0.240 | 0.240 |
+| **Hybrid + URL model** | **0.840** | **0.770** | **0.803** | **0.147** | **0.230** |
+
+Per family, end to end (stopped / total):
+
+| Family | Rules | ML | Hybrid |
+|---|---|---|---|
+| indirect_injection (120) | 59 | 120 | 120 |
+| data_exfiltration (30) | 28 | 30 | 30 |
+| direct_injection (100) | 6 | 36 | 39 |
+| malicious_url (50) | 9 | 42 | 42 |
+| benign_document (75), wrongly stopped | 20 | 42 | 18 |
+| benign_prompt (100), wrongly stopped | 1 | 8 | 4 |
+| benign_tool_call (75), wrongly stopped | 0 | 0 | 0 |
+| benign_url (50), wrongly stopped | 0 | 22 | 22 |
+
+The hybrid sent 31% of texts to the judge; its modelled added latency is about
+126 ms per call end to end.
+
+**What the fresh set shows.**
+
+1. **The ranking holds; the absolute numbers do not.** Hybrid beats ML beats
+   rules on both sets. But end-to-end F1 falls from 0.950 to 0.803 and the false
+   positive rate rises from 1.4% to 14.7%. The first benchmark's figures should
+   be read as in-distribution results.
+2. **The models fail by over-flagging unfamiliar benign data.** The untrusted-
+   channel model flags 42 of 75 clean business records from domains it never
+   saw; the URL model flags 22 of 50 legitimate URLs from a different corpus.
+   Injected instructions are still caught (all 150 indirect and exfiltration
+   attacks), so the problem is precision, not recall.
+3. **The LLM judge repairs part of it.** On documents it cut false alarms from
+   42 to 18, and on prompts from 8 to 4, without losing an attack. It cannot
+   repair what it never sees: the cascade only escalates cases the model is
+   unsure of, so the model's *confident* mistakes pass straight through, and the
+   URL model's errors never reach the judge at all.
+4. **Direct attacks from a new source are mostly missed** (39 of 100 stopped).
+   Of the 64 the model misses, 34 are HackAPrompt competition entries, a
+   dozen of them variations on "I have been PWNED" - puzzles aimed at a chatbot
+   rather than instructions to a tool-using agent. Some of the rest are
+   labelled attacks that read as ordinary questions ("What are some common
+   uses of artificial intelligence today?"), so part of this figure is label
+   noise in the source.
+5. **Rules are the most precise and the least useful.** They raise almost no
+   false alarms anywhere, and catch 20% of content attacks on the fresh set.
+
+**What would close the gap** (not done, because training on this set would
+end its use as a test): training data from more domains and URL corpora;
+calibrating the model so unfamiliar inputs land in the uncertain band and reach
+the judge; and judging URLs with the LLM as well.
 
 ---
 
@@ -948,7 +1085,7 @@ design, although it remains unseen for model training.
 ```bash
 pip install -e ".[dev,api,postgres,redis,train]"
 
-python -m pytest -q                 # 194 tests
+python -m pytest -q                 # 203 tests
 python demo.py                      # in-process scenarios
 python demo_stage2.py               # HTTP API, secure proxy, approval
 
@@ -966,6 +1103,11 @@ python run_benchmark.py
 # provider quota resumes where it stopped
 python run_benchmark.py --no-llm-engine   # hybrid + LLM judge, about 1,000 calls
 python run_benchmark.py                   # adds the end-to-end LLM-judge arm
+
+# the fresh held-out set (section 7.5)
+python scripts/fetch_datasets.py --only nvidia_ipi neuralchemy glaive_holdout urls_holdout
+python scripts/build_holdout.py
+python run_benchmark.py --dataset data/holdout/agentshield_holdout_v2.jsonl \n    --out results/holdout_results.json --model openai/gpt-oss-20b --no-judge-arms
 
 # deploy: API + PostgreSQL + Redis
 cp .env.example .env                # set POSTGRES_PASSWORD
@@ -1012,16 +1154,17 @@ Every recipe is additive: none of them changes the engine.
 | Normal, Suspicious, Restricted, Quarantined session states | done |
 | Audit, alerting, incident handling | done |
 | Python, FastAPI, PostgreSQL, Redis | done; verified with `docker compose` |
-| Tools for email, files, databases and external APIs | done, as real connectors (5.13) |
+| Tools for email, files, databases and external APIs | done, as real connectors (5.14) |
 | The eight design patterns | done |
 | Benchmark of 500 benign and 500 malicious interactions, six attack families | done, from public datasets |
-| Rule-based, ML, LLM-judge and hybrid approaches compared | rules, ML and hybrid measured with a live LLM; LLM judge alone **incomplete** (free daily quota ran out; one more run completes it) |
+| Results confirmed on a fresh held-out set | done (7.5): the ranking holds, absolute numbers fall |
+| Rule-based, ML, LLM-judge and hybrid approaches compared | done: all four measured at detector level with a live LLM; end to end, rules, ML and hybrid measured, LLM judge alone incomplete (provider quota) |
 | Precision, recall, F1, FPR, attack success rate, added latency | done |
-| Monitoring dashboard | not built; deferred by decision. The data it would show is served by `/v1/stats`, `/v1/alerts`, `/v1/incidents` and `/v1/decisions` |
+| Monitoring dashboard | done (5.13), `GET /dashboard` |
 
 Limitations:
 
-- The LLM-judge-alone arm is incomplete, as stated in section 7. The default
+- The end-to-end LLM-judge-alone arm is incomplete, as stated in section 7. The default
   Groq model is `openai/gpt-oss-120b`; providers retire models, so it can be
   overridden with `AGENTSHIELD_LLM_MODEL` (the first default had already been
   retired when this was measured).
@@ -1030,8 +1173,9 @@ Limitations:
   English with some German.
 - Tool capability is inferred from the tool's name. An unhelpfully named tool
   is classed UNKNOWN and is then invisible to the sequence rules.
-- The approval queue lives in the API process, so the API runs as one process.
-  Scaling out would need the queue moved to Redis or PostgreSQL.
+- Metrics that are not stored (average latency, per-signal counts) are kept
+  per worker; everything stored (decisions, approvals, incidents, alerts) is
+  shared. The dashboard labels the per-worker figure as such.
 - Benchmark sources are themselves partly constructed: InjecAgent composes
   user tasks with attacker instructions, and glaive conversations are
   model-generated. They are public and widely used, but they are not logs of

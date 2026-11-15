@@ -34,6 +34,25 @@ class PostgresRepository(SqlRepository):
                     raise
                 time.sleep(min(5.0, 0.5 * attempt))
 
+    #: arbitrary key for the advisory lock that serialises schema setup
+    _SCHEMA_LOCK = 7_391_001
+
+    def initialize(self) -> None:
+        """Create the schema, one process at a time.
+
+        Several API workers start together, and concurrent ``CREATE TABLE IF
+        NOT EXISTS`` statements can still collide in PostgreSQL's catalogue.
+        A session advisory lock makes the others wait for the first.
+        """
+        if self._conn is None:
+            self._conn = self._connect()
+        self._conn.execute("SELECT pg_advisory_lock(%s)", (self._SCHEMA_LOCK,))
+        try:
+            super().initialize()
+        finally:
+            self._conn.execute("SELECT pg_advisory_unlock(%s)", (self._SCHEMA_LOCK,))
+            self._conn.commit()
+
     def _json(self, value: Any) -> Any:
         from psycopg.types.json import Jsonb
 

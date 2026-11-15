@@ -25,7 +25,7 @@ agentshield-api = "agentshield.api_http.app:main"
 include = ["agentshield*"]
 
 [tool.setuptools.package-data]
-agentshield = ["models/*.json"]
+agentshield = ["models/*.json", "api_http/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

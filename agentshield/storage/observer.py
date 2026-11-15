@@ -77,7 +77,7 @@ class PersistenceObserver(SecurityObserver):
             )
 
         if self.store_events:
-            call_id = assessment.call.call_id if assessment else None
+            call_id = assessment.call.call_id if assessment else event.payload.get("call_id")
             session_id = (
                 assessment.call.session_id if assessment
                 else event.payload.get("session_id")

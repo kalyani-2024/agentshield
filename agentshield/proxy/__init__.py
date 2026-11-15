@@ -9,7 +9,11 @@ from agentshield.proxy.commands import (
     WriteFileCommand,
     build_command,
 )
-from agentshield.proxy.secure_proxy import ApprovalQueue, SecureToolProxy
+from agentshield.proxy.secure_proxy import (
+    ApprovalQueue,
+    PersistentApprovalQueue,
+    SecureToolProxy,
+)
 from agentshield.proxy.connectors import (
     HttpRequestTool,
     ListFilesTool,
@@ -26,6 +30,7 @@ from agentshield.proxy.tools import Tool, ToolRegistry
 __all__ = [
     "COMMAND_REGISTRY",
     "ApprovalQueue",
+    "PersistentApprovalQueue",
     "CommandStatus",
     "DatabaseQueryCommand",
     "GenericToolCommand",

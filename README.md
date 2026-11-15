@@ -24,7 +24,7 @@ pip install -e ".[dev,api]"
 python demo.py           # four scenarios in-process
 python demo_stage2.py    # the HTTP API, the secure proxy and human approval
 python run_benchmark.py  # the benchmark on 1,000 real interactions
-python -m pytest -q      # 194 tests
+python -m pytest -q      # 203 tests
 ```
 
 The core engine and the model inference have **no third-party runtime
@@ -42,11 +42,19 @@ dependencies** (Python 3.10+). Extras:
 
 ```bash
 cp .env.example .env          # set POSTGRES_PASSWORD; optionally an LLM key
-docker compose up --build -d  # API + PostgreSQL + Redis
+docker compose up --build -d  # API (2 workers) + PostgreSQL + Redis
 curl http://localhost:8000/health
 ```
 
-Interactive API documentation is served at `http://localhost:8000/docs`.
+- Monitoring dashboard: `http://localhost:8000/dashboard`
+- Interactive API documentation: `http://localhost:8000/docs`
+
+Calls waiting for human approval are stored in PostgreSQL and session state in
+Redis, so any worker can serve any request, and a parked call survives a
+restart. An approval is claimed atomically, so a call runs exactly once even
+if several workers receive the approval.
+
+![AgentShield monitoring dashboard](docs/dashboard.png)
 
 ## Using it as a library
 
@@ -174,8 +182,9 @@ Recovery is deliberate, not automatic: `POST /v1/sessions/<id>/reset`.
 | `GET /v1/approvals/<call_id>` | one approval's status |
 | `POST /v1/approvals/<call_id>` | `{"decision": "approve"\|"deny"}`; approving a parked `/v1/invoke` call runs it |
 | `GET /v1/incidents` | opened incidents |
-| `GET /v1/alerts` | recent alert messages |
-| `GET /v1/stats` | metrics + table row counts |
+| `GET /v1/alerts` | recent blocked and held calls (shared across workers) |
+| `GET /v1/stats` | decision counts, per-worker metrics, table row counts |
+| `GET /dashboard` | the monitoring dashboard (see below) |
 
 Request body for `/v1/evaluate` and `/v1/invoke`:
 
@@ -233,6 +242,7 @@ All via environment; no secret literals in code. See [.env.example](.env.example
 | `AGENTSHIELD_SMTP_STARTTLS` / `_SSL` | `true` / `false` | SMTP transport security |
 | `AGENTSHIELD_HTTP_ALLOW_PRIVATE` | `false` | let `http_request` reach internal addresses |
 | `AGENTSHIELD_API_HOST` / `_PORT` | `127.0.0.1` / `8000` | API bind address |
+| `AGENTSHIELD_API_WORKERS` | `1` (`2` in compose) | API worker processes; more than one needs Redis |
 
 Without an LLM key the service runs on the ML model alone and says so in
 `/v1/backend`.
@@ -249,21 +259,40 @@ InjecAgent attack instruction appears on both sides of the split.
 
 End to end, full pipeline:
 
-| Configuration | Precision | Recall | F1 | False positive rate | Attack success |
-|---|---|---|---|---|---|
-| Rules everywhere | 0.990 | 0.598 | 0.746 | 0.006 | 0.402 |
-| ML + URL model | 0.983 | 0.908 | 0.944 | 0.016 | 0.092 |
-| Hybrid (ML + LLM judge) + URL model | 0.985 | 0.918 | 0.950 | 0.014 | 0.082 |
+| Configuration | Precision | Recall | F1 | False positive rate | Attack success | Added latency |
+|---|---|---|---|---|---|---|
+| Rules everywhere | 0.990 | 0.598 | 0.746 | 0.006 | 0.402 | 0.4 ms |
+| ML + URL model | 0.983 | 0.908 | 0.944 | 0.016 | 0.092 | 0.7 ms |
+| **Hybrid (ML + LLM judge) + URL model** | **0.985** | **0.918** | **0.950** | **0.014** | **0.082** | ~150 ms |
 
-The ML model adds about 1 ms per call. The hybrid sends roughly a fifth of the
-content to the LLM judge (Groq `openai/gpt-oss-120b` in this run); only those
-calls pay the LLM's latency, and each verdict is cached.
+Content only, the four approaches side by side (900 texts):
 
-The LLM-judge-alone arm is **incomplete**: the provider's free daily quota ran
-out partway through, and the arm was discarded rather than reported on a
-subset. One more run after the quota resets completes it. Per-family results,
-the detector-level comparison, latency, what still gets through and the
-benchmark's limitations are in [DESIGN.md](DESIGN.md), sections 6 and 7.
+| Detector | Precision | Recall | F1 | False positive rate |
+|---|---|---|---|---|
+| Rules | 0.996 | 0.540 | 0.700 | 0.002 |
+| ML | 0.995 | 0.853 | 0.919 | 0.004 |
+| LLM judge alone (Groq `openai/gpt-oss-120b`) | 0.966 | 0.878 | 0.920 | 0.031 |
+| **Hybrid** | **0.998** | **0.898** | **0.945** | **0.002** |
+
+The hybrid sends about a fifth of the content to the LLM; the judge and the
+model make different mistakes, which is why the cascade beats both. The
+end-to-end judge-alone arm was cut short by the provider's free daily token
+quota and is reported as incomplete.
+
+**On a fresh held-out set** (600 interactions from four sources the project
+never used - NVIDIA's agentic indirect-injection set, neuralchemy, unseen glaive
+rows, a different URL corpus) the ranking holds but the numbers fall:
+
+| Configuration | F1 | False positive rate |
+|---|---|---|
+| Rules everywhere | 0.482 | 0.070 |
+| ML + URL model | 0.760 | 0.240 |
+| Hybrid + URL model | 0.803 | 0.147 |
+
+The models over-flag benign data from unfamiliar domains, and the LLM judge
+repairs only the cases the model is unsure of. The first benchmark's figures are
+in-distribution results. Details, per-family results and limitations:
+[DESIGN.md](DESIGN.md), sections 6 and 7.
 
 To rebuild from the public sources:
 
@@ -273,6 +302,7 @@ python scripts/fetch_datasets.py     # download into data/raw/
 python scripts/build_benchmark.py    # data/benchmark + data/train
 python scripts/train_models.py       # agentshield/models/*.json
 python run_benchmark.py              # results/benchmark_results.json
+python scripts/build_holdout.py      # the fresh held-out set (see DESIGN.md 7.5)
 ```
 
 ## Layout
@@ -294,7 +324,7 @@ agentshield/
 scripts/       fetch_datasets.py, build_benchmark.py, train_models.py
 data/          benchmark/ and train/ (built); raw/ and cache/ are git-ignored
 results/       benchmark_results.json
-tests/         194 tests
+tests/         203 tests
 Dockerfile, docker-compose.yml, .env.example
 ```
 

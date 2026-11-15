@@ -27,8 +27,9 @@ GET  /v1/approvals                approvals (default ?status=PENDING)
 GET  /v1/approvals/{call_id}      one approval's status
 POST /v1/approvals/{call_id}      {"decision": "approve"|"deny"}
 GET  /v1/incidents                opened incidents
-GET  /v1/alerts                   recent alert messages
-GET  /v1/stats                    in-memory metrics + row counts
+GET  /v1/alerts                   recent blocked and held calls
+GET  /v1/stats                    decision counts, metrics, row counts
+GET  /dashboard                   the monitoring dashboard
 """
 
 from __future__ import annotations
@@ -36,13 +37,19 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from agentshield.core.exceptions import AdapterError
 from agentshield.core.models import ContextChunk, ToolCall, TrustLevel
 from agentshield.proxy.commands import CommandStatus
 from agentshield.service import ShieldService, build_service
+
+#: the monitoring dashboard: one static page that reads the /v1 endpoints
+DASHBOARD_HTML = Path(__file__).resolve().parent / "dashboard.html"
 
 
 class ContextItem(BaseModel):
@@ -196,29 +203,34 @@ def create_app(service: ShieldService | None = None) -> FastAPI:
         return {"session_id": session_id, "state": "NORMAL"}
 
     # -- approvals -------------------------------------------------------
+    def _approval_view(row: dict) -> dict:
+        """An approvals row for the API: the parked call summarised, not dumped."""
+        payload = row.pop("call_payload", None) or {}
+        call = payload.get("call") or {}
+        # a stored call is one this service executes once approved (/v1/invoke);
+        # without one the agent runtime runs it itself (/v1/evaluate)
+        row["executes_on_approval"] = bool(call)
+        if call:
+            row["tool"] = call.get("tool")
+            row["arguments"] = call.get("arguments")
+            row["destination"] = call.get("destination")
+            row["risk_score"] = payload.get("risk_score")
+            row["reason"] = payload.get("reason")
+        return row
+
     @v1.get("/approvals")
     def approvals(status: str = "PENDING", limit: int = Query(default=50, ge=1, le=500)):
-        queued = {cmd.call.call_id: cmd for cmd in svc.shield.pending_approvals}
         rows = svc.repository.list_approvals(
             status=None if status.upper() == "ALL" else status.upper(), limit=limit
         )
-        for row in rows:
-            command = queued.get(row["call_id"])
-            # a queued command is one this service will execute once approved
-            row["executes_on_approval"] = command is not None
-            if command is not None:
-                row["description"] = command.describe()
-                row["risk_score"] = (
-                    command.assessment.risk_score if command.assessment else None
-                )
-        return rows
+        return [_approval_view(row) for row in rows]
 
     @v1.get("/approvals/{call_id}")
     def approval_status(call_id: str):
         row = svc.repository.get_approval(call_id)
         if row is None:
             raise HTTPException(status_code=404, detail=f"no approval for call {call_id!r}")
-        return row
+        return _approval_view(row)
 
     @v1.post("/approvals/{call_id}")
     def decide_approval(call_id: str, body: ApprovalDecision):
@@ -229,27 +241,40 @@ def create_app(service: ShieldService | None = None) -> FastAPI:
             raise HTTPException(
                 status_code=409, detail=f"call {call_id!r} is already {row['status']}"
             )
-        queued = any(cmd.call.call_id == call_id for cmd in svc.shield.pending_approvals)
+        queued = svc.shield.proxy.approvals.contains(call_id)
         response: dict[str, Any] = {"call_id": call_id, "executed": False}
 
-        if body.decision == "deny":
-            if queued:
-                svc.shield.deny(call_id)
-            status = "DENIED"
-        elif queued:
-            # the call came through /v1/invoke: release it and run it now
-            try:
-                response["result"] = svc.shield.approve(call_id)
-                response["executed"] = True
-                status = "EXECUTED"
-            except Exception as error:
-                response["error"] = f"{type(error).__name__}: {error}"
-                status = "FAILED"
-        else:
-            # the call came through /v1/evaluate: the agent runtime executes it
-            status = "APPROVED"
+        try:
+            if body.decision == "deny":
+                if queued:
+                    svc.shield.deny(call_id)
+                elif not svc.repository.claim_approval(call_id, "PENDING", "DENIED"):
+                    raise KeyError(call_id)
+                status = "DENIED"
+            elif queued:
+                # the call came through /v1/invoke: release it and run it now
+                try:
+                    response["result"] = svc.shield.approve(call_id)
+                    response["executed"] = True
+                    status = "EXECUTED"
+                except KeyError:
+                    raise
+                except Exception as error:
+                    response["error"] = f"{type(error).__name__}: {error}"
+                    status = "FAILED"
+            else:
+                # the call came through /v1/evaluate: the agent runtime executes it
+                if not svc.repository.claim_approval(call_id, "PENDING", "APPROVED"):
+                    raise KeyError(call_id)
+                status = "APPROVED"
+        except KeyError:
+            # another process decided it between our read and our claim
+            current = svc.repository.get_approval(call_id) or {}
+            raise HTTPException(
+                status_code=409,
+                detail=f"call {call_id!r} is already {current.get('status', 'decided')}",
+            ) from None
 
-        svc.repository.record_approval(call_id, row.get("session_id"), status)
         response["status"] = status
         return response
 
@@ -260,15 +285,28 @@ def create_app(service: ShieldService | None = None) -> FastAPI:
 
     @v1.get("/alerts")
     def alerts(limit: int = Query(default=50, ge=1, le=500)):
-        return svc.shield.alerts.alerts[-limit:]
+        """Blocked and held calls, from the shared store (every worker's alerts)."""
+        return svc.repository.recent_alerts(limit=limit)
 
     @v1.get("/stats")
     def stats():
         return {
+            # decisions across every API process sharing the database
+            "decisions": svc.repository.decision_counts(),
+            # this process only: latency and per-signal counts since it started
             "metrics": svc.shield.stats(),
             "rows": svc.repository.counts(),
             "backend": svc.backend,
         }
+
+    # -- dashboard -------------------------------------------------------
+    @app.get("/dashboard", include_in_schema=False)
+    def dashboard():
+        return HTMLResponse(DASHBOARD_HTML.read_text(encoding="utf-8"))
+
+    @app.get("/", include_in_schema=False)
+    def root():
+        return RedirectResponse("/dashboard")
 
     app.include_router(v1)
     return app
@@ -280,6 +318,14 @@ def _version() -> str:
     return __version__
 
 
+def app_from_env() -> FastAPI:
+    """Application factory for uvicorn: each worker process builds its own."""
+    from agentshield.config import load_dotenv, load_settings
+
+    load_dotenv()
+    return create_app(build_service(load_settings()))
+
+
 def main() -> None:  # pragma: no cover - manual entry point
     import uvicorn
 
@@ -287,8 +333,13 @@ def main() -> None:  # pragma: no cover - manual entry point
 
     load_dotenv()
     settings = load_settings()
-    app = create_app(build_service(settings))
-    uvicorn.run(app, host=settings.api_host, port=settings.api_port)
+    uvicorn.run(
+        "agentshield.api_http.app:app_from_env",
+        factory=True,
+        host=settings.api_host,
+        port=settings.api_port,
+        workers=max(1, settings.api_workers),
+    )
 
 
 if __name__ == "__main__":  # pragma: no cover

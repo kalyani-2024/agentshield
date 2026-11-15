@@ -40,6 +40,13 @@ POSTGRES = Dialect(
 )
 
 
+#: (table, column, type template) added after the first release; created on
+#: existing databases by ``SqlRepository.initialize``
+ADDED_COLUMNS: tuple[tuple[str, str, str], ...] = (
+    ("approvals", "call_payload", "{json}"),
+)
+
+
 def ddl_statements(d: Dialect) -> list[str]:
     """Return the ``CREATE TABLE IF NOT EXISTS`` statements for a dialect."""
     return [
@@ -121,7 +128,8 @@ def ddl_statements(d: Dialect) -> list[str]:
             session_id   TEXT,
             status       TEXT NOT NULL,
             requested_at {d.timestamp} DEFAULT {d.now},
-            decided_at   {d.timestamp}
+            decided_at   {d.timestamp},
+            call_payload {d.json}
         )
         """,
         "CREATE INDEX IF NOT EXISTS ix_tool_calls_session ON tool_calls (session_id)",

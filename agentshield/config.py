@@ -45,6 +45,9 @@ class Settings:
     #: HTTP bind address for the API.
     api_host: str = _setting("AGENTSHIELD_API_HOST", "127.0.0.1")
     api_port: int = field(default_factory=lambda: int(_env("AGENTSHIELD_API_PORT", "8000")))
+    #: API worker processes.  More than one needs Redis for shared session state
+    #: (approvals are already shared through the database).
+    api_workers: int = field(default_factory=lambda: int(_env("AGENTSHIELD_API_WORKERS", "1")))
 
     #: optional shared-secret for the API's X-API-Key header. empty -> open.
     api_key: str = _setting("AGENTSHIELD_API_KEY")

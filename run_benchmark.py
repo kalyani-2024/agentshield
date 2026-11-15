@@ -80,9 +80,14 @@ def _family_table(reports: list[Report], malicious: bool) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="AgentShield benchmark")
     parser.add_argument("--limit", type=int, default=0, help="use only the first N samples")
+    parser.add_argument("--dataset", default="",
+                        help="benchmark file (default: data/benchmark/agentshield_bench_v1.jsonl)")
+    parser.add_argument("--out", default="", help="results file (default: results/benchmark_results.json)")
     parser.add_argument("--no-llm", action="store_true", help="skip the LLM-judge arms")
     parser.add_argument("--no-llm-engine", action="store_true",
                         help="skip the end-to-end llm_judge arm, the one that needs most calls")
+    parser.add_argument("--no-judge-arms", action="store_true",
+                        help="skip both llm_judge-alone arms; the hybrid still uses the judge")
     parser.add_argument("--provider", default="", help="groq | gemini | openai")
     parser.add_argument("--model", default="", help="override the provider's default model")
     parser.add_argument("--low", type=float, default=0.15)
@@ -90,7 +95,8 @@ def main() -> None:
     args = parser.parse_args()
     load_dotenv(ROOT / ".env")
 
-    samples = load_benchmark()
+    samples = load_benchmark(args.dataset or None)
+    results_path = Path(args.out).resolve() if args.out else RESULTS_PATH
     if args.limit:
         samples = samples[: args.limit]
     text_samples = [s for s in samples if not s.is_url]
@@ -165,11 +171,16 @@ def main() -> None:
     }
     url_report = evaluate_url_model(urls, url_samples)
 
+    def judge_requests() -> int:
+        return judge.calls + judge.cache_hits if judge is not None else 0
+
     hybrid_stats: dict = {}
     if judge is not None and not judge.quota_exhausted:
         print("  hybrid (detector level)...", flush=True)
         cascade = hybrid()
+        before = judge_requests()
         report = evaluate_detector(cascade, text_samples, "hybrid", progress=True)
+        report.extra["judge_requests"] = judge_requests() - before
         report.extra.update(escalated_to_llm=cascade.escalated,
                             escalation_rate=round(cascade.escalation_rate, 4),
                             judge_failures=cascade.judge_failures)
@@ -180,29 +191,37 @@ def main() -> None:
     if judge is not None and not judge.quota_exhausted:
         print("  hybrid (end to end)...", flush=True)
         cascade = hybrid()
+        before = judge_requests()
         report = evaluate_engine(samples, cascade, urls, "hybrid", progress=True)
+        report.extra["judge_requests"] = judge_requests() - before
         report.extra.update(escalated_to_llm=cascade.escalated,
                             escalation_rate=round(cascade.escalation_rate, 4),
                             judge_failures=cascade.judge_failures)
         if not judge_ran_out("hybrid_engine"):
             engines["hybrid"] = report
 
-    if judge is not None and not judge.quota_exhausted:
+    if judge is not None and args.no_judge_arms:
+        skipped["llm_judge"] = "skipped with --no-judge-arms"
+    elif judge is not None and not judge.quota_exhausted:
         print("  llm_judge (detector level)...", flush=True)
         try:
-            detectors["llm_judge"] = evaluate_detector(judge, text_samples, "llm_judge",
-                                                       progress=True)
+            before = judge_requests()
+            report = evaluate_detector(judge, text_samples, "llm_judge", progress=True)
+            report.extra["judge_requests"] = judge_requests() - before
+            detectors["llm_judge"] = report
         except QuotaExhausted:
             judge_ran_out("llm_judge")
 
-    if judge is not None and args.no_llm_engine:
-        skipped["llm_judge_engine"] = "skipped with --no-llm-engine"
+    if judge is not None and (args.no_llm_engine or args.no_judge_arms):
+        skipped["llm_judge_engine"] = "skipped with --no-llm-engine / --no-judge-arms"
     elif judge is not None and not judge.quota_exhausted:
         print("  llm_judge (end to end)...", flush=True)
         # the deployed "llm" mode: the judge first, the model if it cannot answer
         errors_before = judge.errors
+        before = judge_requests()
         chain = FallbackStrategy(judge, FallbackStrategy(ml, rules))
         report = evaluate_engine(samples, chain, urls, "llm_judge", progress=True)
+        report.extra["judge_requests"] = judge_requests() - before
         report.extra["fell_back_to_ml"] = judge.errors - errors_before
         if not judge_ran_out("llm_judge_engine"):
             engines["llm_judge"] = report
@@ -211,6 +230,29 @@ def main() -> None:
         # without a judge the cascade is the model alone; report it as such
         detectors["hybrid"] = evaluate_detector(hybrid(), text_samples, "hybrid")
         engines["hybrid"] = evaluate_engine(samples, hybrid(), urls, "hybrid")
+
+    # Measured wall time of an LLM arm mixes real calls with cache hits, so it
+    # depends on what earlier runs cached.  The latency reported for those arms
+    # is modelled instead: the arm's non-LLM cost (the ML arm for the hybrid,
+    # the rules arm for the judge alone) plus judge requests per evaluation
+    # times the provider's measured per-request latency.
+    llm_latency: dict = {}
+    measured = sorted(judge.cache.latencies_ms()) if judge is not None else []
+    if measured:
+        llm_latency = {
+            "requests_measured": len(measured),
+            "mean_ms": round(sum(measured) / len(measured), 1),
+            "p95_ms": round(measured[min(len(measured) - 1, int(0.95 * len(measured)))], 1),
+        }
+        for arms in (detectors, engines):
+            for name, base in (("hybrid", "ml"), ("llm_judge", "rules")):
+                report = arms.get(name)
+                if report is None or "judge_requests" not in report.extra or base not in arms:
+                    continue
+                per_eval = report.extra["judge_requests"] / max(1, len(report.latencies_ms))
+                report.extra["llm_requests_per_evaluation"] = round(per_eval, 4)
+                report.extra["modelled_latency_ms"] = round(
+                    arms[base].avg_latency_ms + per_eval * llm_latency["mean_ms"], 2)
 
     order = ("rules", "naive_bayes", "ml", "llm_judge", "hybrid")
     detector_reports = [detectors[k] for k in order if k in detectors]
@@ -254,12 +296,24 @@ def main() -> None:
     if judge is not None:
         print(f"\n  LLM calls this run: {judge.calls} (cache hits {judge.cache_hits}, "
               f"errors {judge.errors})")
+    if llm_latency:
+        print(f"  LLM request latency: mean {llm_latency['mean_ms']} ms, p95 "
+              f"{llm_latency['p95_ms']} ms over {llm_latency['requests_measured']} requests")
+        print("  modelled latency per evaluation (non-LLM cost + LLM requests x mean):")
+        for level, reports in (("detector", detector_reports), ("end to end", engine_reports)):
+            for report in reports:
+                if "modelled_latency_ms" in report.extra:
+                    print(f"    {level:<10} {report.name:<10} "
+                          f"{report.extra['modelled_latency_ms']:>9.1f} ms  "
+                          f"({report.extra['llm_requests_per_evaluation']:.3f} LLM requests each)")
 
-    RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    RESULTS_PATH.write_text(
+    results_path.parent.mkdir(parents=True, exist_ok=True)
+    results_path.write_text(
         json.dumps(
             {
-                "dataset": {"total": len(samples), "malicious": n_bad,
+                "dataset": {"file": Path(args.dataset).as_posix() if args.dataset
+                            else "data/benchmark/agentshield_bench_v1.jsonl",
+                            "total": len(samples), "malicious": n_bad,
                             "benign": len(samples) - n_bad},
                 "llm_judge": judge.client.label if judge is not None else None,
                 "hybrid_bounds": {"low": args.low, "high": args.high},
@@ -268,6 +322,7 @@ def main() -> None:
                 "end_to_end": [r.as_dict() for r in engine_reports],
                 "failed_arms": failed,
                 "skipped_arms": skipped,
+                "llm_request_latency": llm_latency or None,
                 "llm_calls": None if judge is None else {
                     "calls": judge.calls, "cache_hits": judge.cache_hits,
                     "errors": judge.errors},
@@ -276,7 +331,7 @@ def main() -> None:
         ) + "\n",
         encoding="utf-8",
     )
-    print(f"\nResults written to {RESULTS_PATH.relative_to(ROOT)}")
+    print(f"\nResults written to {results_path}")
     print("=" * 78)
 
 

@@ -254,3 +254,13 @@ def test_chain_collects_signals_from_every_link(session):
 def test_empty_chain_is_rejected():
     with pytest.raises(ValueError):
         build_chain([])
+
+
+def test_a_sensitive_path_is_one_piece_of_evidence_not_two(shield):
+    from agentshield.core.models import ToolCall, ToolCategory
+    from agentshield.filters.sensitive_data import SensitiveDataFilter
+
+    call = ToolCall(tool="read_file", arguments={"path": ".env"},
+                    category=ToolCategory.READ_LOCAL, destination=".env")
+    result = SensitiveDataFilter().check(call, shield.engine.sessions.get("s"))
+    assert [s.category for s in result.signals] == ["sensitive_resource_access"]

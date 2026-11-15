@@ -122,6 +122,59 @@ class ToolCall:
     def searchable_text(self) -> str:
         return f"{self.argument_text()}\n{self.context_text()}"
 
+    def to_record(self) -> dict[str, Any]:
+        """Everything needed to rebuild this call in another process."""
+        return {
+            "tool": self.tool,
+            "arguments": self.arguments,
+            "principal": {
+                "id": self.principal.id,
+                "display_name": self.principal.display_name,
+                "roles": list(self.principal.roles),
+                "allowed_tools": sorted(self.principal.allowed_tools),
+            },
+            "session_id": self.session_id,
+            "call_id": self.call_id,
+            "category": self.category.value,
+            "destination": self.destination,
+            "context": [
+                {"content": c.content, "source": c.source, "trust": c.trust.value}
+                for c in self.context
+            ],
+            "user_authorized": self.user_authorized,
+            "source_framework": self.source_framework,
+            "created_at": self.created_at.isoformat(),
+            "metadata": self.metadata,
+        }
+
+    @classmethod
+    def from_record(cls, record: dict[str, Any]) -> "ToolCall":
+        principal = record.get("principal") or {}
+        return cls(
+            tool=record["tool"],
+            arguments=dict(record.get("arguments") or {}),
+            principal=Principal(
+                id=principal.get("id", "anonymous"),
+                display_name=principal.get("display_name", ""),
+                roles=tuple(principal.get("roles", ())),
+                allowed_tools=frozenset(principal.get("allowed_tools", ["*"])),
+            ),
+            session_id=record["session_id"],
+            call_id=record["call_id"],
+            category=ToolCategory(record.get("category", "UNKNOWN")),
+            destination=record.get("destination"),
+            context=[
+                ContextChunk(c["content"], c.get("source", "unknown"),
+                             TrustLevel(c.get("trust", "UNTRUSTED")))
+                for c in record.get("context", [])
+            ],
+            user_authorized=bool(record.get("user_authorized", False)),
+            source_framework=record.get("source_framework", "internal"),
+            created_at=datetime.fromisoformat(record["created_at"])
+            if record.get("created_at") else _now(),
+            metadata=dict(record.get("metadata") or {}),
+        )
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "call_id": self.call_id,

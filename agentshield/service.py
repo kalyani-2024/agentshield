@@ -18,6 +18,7 @@ from agentshield.engine.pipeline import SecurityEngine
 from agentshield.engine.session import SessionStore
 from agentshield.filters.destination_trust import TrustPolicy
 from agentshield.proxy.connectors import build_connectors
+from agentshield.proxy.secure_proxy import PersistentApprovalQueue
 from agentshield.storage.factory import build_repository
 from agentshield.storage.observer import PersistenceObserver
 from agentshield.storage.repository import Repository
@@ -80,6 +81,15 @@ class ShieldService:
         tools, self.disabled_tools = build_connectors(self.settings)
         for name, tool in tools:
             self.shield.register(tool, name)
+        # parked calls live in the database, so any API process can approve them
+        self.shield.proxy.approvals = PersistentApprovalQueue(
+            self.repository, self.shield.proxy.registry
+        )
+        if self.settings.api_workers > 1 and not self.settings.uses_redis:
+            logger.warning(
+                "%d API workers without Redis: each worker keeps its own session "
+                "state; set AGENTSHIELD_REDIS_URL", self.settings.api_workers,
+            )
         for name, reason in self.disabled_tools.items():
             logger.info("tool %s is off: %s", name, reason)
 

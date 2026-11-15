@@ -97,6 +97,8 @@ class LLMClient(ABC):
         self.model = model
         self.timeout = timeout
         self.retries = retries
+        #: duration of the last successful request, in milliseconds
+        self.last_latency_ms: float | None = None
 
     @property
     def label(self) -> str:
@@ -118,9 +120,14 @@ class LLMClient(ABC):
         last_error: Exception | None = None
         for attempt in range(self.retries + 1):
             request = urllib.request.Request(url, data=data, headers=headers, method="POST")
+            started = time.perf_counter()
             try:
                 with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                    return self._extract(json.loads(response.read()))
+                    text = self._extract(json.loads(response.read()))
+                # the successful attempt only: waits imposed by rate limits are
+                # a property of the account's plan, not of the provider
+                self.last_latency_ms = (time.perf_counter() - started) * 1000
+                return text
             except urllib.error.HTTPError as error:
                 last_error = error
                 detail = _error_detail(error)
@@ -311,6 +318,10 @@ class JudgeCache:
     def __len__(self) -> int:
         return len(self._data)
 
+    def latencies_ms(self) -> list[float]:
+        """Measured request latency of every cached verdict that recorded one."""
+        return [v["latency_ms"] for v in self._data.values() if "latency_ms" in v]
+
 
 # ======================================================================
 # the strategy
@@ -376,6 +387,8 @@ class LLMJudgeStrategy(DetectionStrategy):
             except DetectorUnavailable:
                 self.errors += 1
                 raise
+            if self.client.last_latency_ms is not None:
+                verdict = {**verdict, "latency_ms": round(self.client.last_latency_ms, 1)}
             self.cache.put(key, verdict)
         else:
             self.cache_hits += 1

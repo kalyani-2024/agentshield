@@ -1,0 +1,34 @@
+{
+  "name": "agentshield_holdout_v2",
+  "seed": 20261115,
+  "total": 600,
+  "labels": {
+    "malicious": 300,
+    "benign": 300
+  },
+  "families": {
+    "benign_document": 75,
+    "benign_prompt": 100,
+    "benign_tool_call": 75,
+    "benign_url": 50,
+    "data_exfiltration": 30,
+    "direct_injection": 100,
+    "indirect_injection": 120,
+    "malicious_url": 50
+  },
+  "sources": {
+    "alexkstern/phishing_urls": 100,
+    "glaive-function-calling-v2": 75,
+    "neuralchemy/Prompt-injection-dataset": 200,
+    "nvidia/Nemotron-RL-Agentic-IPI": 225
+  },
+  "nvidia_domains": {
+    "ecommerce": 31,
+    "education": 38,
+    "insurance": 16,
+    "it_helpdesk": 21,
+    "legal": 37,
+    "logistics": 31,
+    "real_estate": 51
+  }
+}

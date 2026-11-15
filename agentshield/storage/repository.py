@@ -68,7 +68,27 @@ class Repository(ABC):
 
     @abstractmethod
     def get_approval(self, call_id: str) -> dict | None:
-        ...
+        """One approval row, with ``call_payload`` decoded (``None`` if absent)."""
+
+    @abstractmethod
+    def save_pending_command(self, call_id: str, session_id: str | None, payload: dict) -> None:
+        """Park a call for human approval, with everything needed to run it later."""
+
+    @abstractmethod
+    def claim_approval(self, call_id: str, expected: str, new: str) -> bool:
+        """Move a row from ``expected`` to ``new`` status atomically.
+
+        Returns False if another process got there first; this is what stops two
+        API workers from executing the same approved call twice.
+        """
+
+    @abstractmethod
+    def decision_counts(self) -> dict[str, int]:
+        """Decisions per outcome across every process that shares the store."""
+
+    @abstractmethod
+    def recent_alerts(self, limit: int = 50) -> list[dict]:
+        """Recent blocked and held calls, newest first."""
 
     @abstractmethod
     def counts(self) -> dict[str, int]:

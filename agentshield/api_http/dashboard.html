@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentShield Monitor</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1b1f24; --muted: #5b6573; --line: #e3e6ea;
+    --allow: #1f7a4d; --allow-bg: #e3f4ea; --hold: #8a5a00; --hold-bg: #fdf1d6;
+    --block: #b42318; --block-bg: #fde7e5; --accent: #2f5bd3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151a; --panel: #1a1e25; --ink: #e7eaee; --muted: #9aa4b2; --line: #2a303a;
+      --allow: #5cc98f; --allow-bg: #173526; --hold: #f0b85a; --hold-bg: #3a2c10;
+      --block: #ff8a80; --block-bg: #3d1a18; --accent: #7aa2ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+           justify-content: space-between; padding: 14px 20px; background: var(--panel);
+           border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 18px; }
+  h2 { margin: 0 0 10px; font-size: 15px; }
+  .muted { color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px;
+          font-size: 12px; color: var(--muted); }
+  .controls { display: flex; gap: 8px; align-items: center; }
+  input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+          background: var(--bg); color: var(--ink); }
+  button { font: inherit; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+           border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  button.approve { border-color: var(--allow); color: var(--allow); }
+  button.deny { border-color: var(--block); color: var(--block); }
+  main { padding: 16px 20px 40px; display: grid; gap: 16px; max-width: 1400px; margin: 0 auto; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .kpi .value { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+            padding: 14px; min-width: 0; }
+  .scroll { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--panel); }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  .reason { color: var(--muted); max-width: 460px; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+  .ALLOW, .EXECUTED, .APPROVED { color: var(--allow); background: var(--allow-bg); }
+  .REQUIRE_APPROVAL, .PENDING { color: var(--hold); background: var(--hold-bg); }
+  .BLOCK, .DENIED, .FAILED { color: var(--block); background: var(--block-bg); }
+  .empty { color: var(--muted); padding: 10px 0; }
+  .error { color: var(--block); }
+  code { font-size: 12px; }
+  @media (max-width: 520px) {
+    header, main { padding-left: 16px; padding-right: 16px; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>AgentShield Monitor</h1>
+    <div class="chips" id="backend"></div>
+  </div>
+  <div class="controls">
+    <input id="key" type="password" placeholder="API key (if set)" aria-label="API key">
+    <span class="muted" id="updated">connecting…</span>
+  </div>
+</header>
+
+<main>
+  <div class="error" id="error"></div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Decisions</div><div class="value" id="k-total">–</div></div>
+    <div class="kpi"><div class="label">Allowed</div><div class="value" id="k-allow">–</div></div>
+    <div class="kpi"><div class="label">Held for approval</div><div class="value" id="k-hold">–</div></div>
+    <div class="kpi"><div class="label">Blocked</div><div class="value" id="k-block">–</div></div>
+    <div class="kpi"><div class="label">Pending approvals</div><div class="value" id="k-pending">–</div></div>
+    <div class="kpi"><div class="label">Incidents</div><div class="value" id="k-incidents">–</div></div>
+    <div class="kpi"><div class="label">Avg latency (this worker)</div><div class="value" id="k-latency">–</div></div>
+  </div>
+
+  <section>
+    <h2>Pending approvals</h2>
+    <div class="scroll" id="approvals"></div>
+  </section>
+
+  <div class="grid2">
+    <section>
+      <h2>Alerts</h2>
+      <div class="scroll" id="alerts"></div>
+    </section>
+    <section>
+      <h2>Incidents</h2>
+      <div class="scroll" id="incidents"></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Recent decisions</h2>
+    <div class="scroll" id="decisions"></div>
+  </section>
+
+  <div class="grid2">
+    <section>
+      <h2>Session</h2>
+      <div class="controls">
+        <input id="session-id" placeholder="session id" aria-label="session id">
+        <button id="session-look">Look up</button>
+        <button id="session-reset">Reset to NORMAL</button>
+      </div>
+      <div id="session" style="margin-top:10px"></div>
+    </section>
+    <section>
+      <h2>Tools</h2>
+      <div id="tools"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const keyInput = $("key");
+  try { keyInput.value = localStorage.getItem("agentshield-key") || ""; } catch (e) {}
+  keyInput.addEventListener("change", () => {
+    try { localStorage.setItem("agentshield-key", keyInput.value); } catch (e) {}
+    refresh();
+  });
+
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+    ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+  const badge = (v) => `<span class="badge ${esc(v)}">${esc(v === "REQUIRE_APPROVAL" ? "HOLD" : v)}</span>`;
+  const time = (v) => v ? esc(String(v).replace("T", " ").slice(0, 19)) : "";
+
+  async function api(path, options = {}) {
+    const headers = {"Content-Type": "application/json"};
+    if (keyInput.value) headers["X-API-Key"] = keyInput.value;
+    const response = await fetch(path, {...options, headers});
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(`${path}: ${response.status} ${body.detail || ""}`);
+    }
+    return response.json();
+  }
+
+  function table(rows, columns, empty) {
+    if (!rows.length) return `<div class="empty">${empty}</div>`;
+    const head = columns.map((c) => `<th>${c.label}</th>`).join("");
+    const body = rows.map((r) => "<tr>" + columns.map((c) =>
+      `<td class="${c.cls || ""}">${c.render(r)}</td>`).join("") + "</tr>").join("");
+    return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  }
+
+  async function decide(callId, decision) {
+    try {
+      await api(`/v1/approvals/${encodeURIComponent(callId)}`,
+                {method: "POST", body: JSON.stringify({decision})});
+    } catch (error) { $("error").textContent = error.message; }
+    refresh();
+  }
+  window.agentshieldDecide = decide;
+
+  async function refresh() {
+    try {
+      const [stats, approvals, alerts, incidents, decisions, tools] = await Promise.all([
+        api("/v1/stats"), api("/v1/approvals"), api("/v1/alerts?limit=50"),
+        api("/v1/incidents?limit=50"), api("/v1/decisions?limit=100"), api("/v1/tools"),
+      ]);
+      $("error").textContent = "";
+
+      const counts = stats.decisions || {};
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+      $("k-total").textContent = total;
+      $("k-allow").textContent = counts.ALLOW || 0;
+      $("k-hold").textContent = counts.REQUIRE_APPROVAL || 0;
+      $("k-block").textContent = counts.BLOCK || 0;
+      $("k-pending").textContent = approvals.length;
+      $("k-incidents").textContent = (stats.rows || {}).incidents ?? incidents.length;
+      const latency = (stats.metrics || {}).avg_latency_ms;
+      $("k-latency").textContent = latency != null ? `${latency} ms` : "–";
+
+      const b = stats.backend || {};
+      const d = b.detector || {};
+      $("backend").innerHTML = [
+        `store: ${b.database}`, `sessions: ${b.session_store}`,
+        `detector: ${d.mode} (${d.primary})`, `LLM judge: ${d.llm_judge || "off"}`,
+        `fallback: ${d.fallback}`, `fallbacks used: ${b.detector_fallbacks ?? 0}`,
+      ].map((t) => `<span class="chip">${esc(t)}</span>`).join("");
+
+      $("approvals").innerHTML = table(approvals, [
+        {label: "Requested", render: (r) => time(r.requested_at)},
+        {label: "Session", render: (r) => `<code>${esc(r.session_id)}</code>`},
+        {label: "Tool", render: (r) => esc(r.tool || "(agent runs it)")},
+        {label: "Destination", render: (r) => esc(r.destination || "")},
+        {label: "Risk", cls: "num", render: (r) => esc(r.risk_score ?? "")},
+        {label: "Reason", cls: "reason", render: (r) => esc(r.reason || "")},
+        {label: "", render: (r) =>
+          `<button class="approve" onclick="agentshieldDecide('${esc(r.call_id)}','approve')">Approve</button> ` +
+          `<button class="deny" onclick="agentshieldDecide('${esc(r.call_id)}','deny')">Deny</button>`},
+      ], "Nothing is waiting for a decision.");
+
+      $("alerts").innerHTML = table(alerts, [
+        {label: "When", render: (r) => time(r.evaluated_at)},
+        {label: "", render: (r) => badge(r.decision)},
+        {label: "Tool", render: (r) => esc(r.tool)},
+        {label: "Risk", cls: "num", render: (r) => esc(r.risk_score)},
+        {label: "Reason", cls: "reason", render: (r) => esc(r.reason)},
+      ], "No blocked or held calls yet.");
+
+      $("incidents").innerHTML = table(incidents, [
+        {label: "When", render: (r) => time(r.opened_at || r.created_at || r.at)},
+        {label: "Kind", render: (r) => esc(r.kind)},
+        {label: "Session", render: (r) => `<code>${esc(r.session_id)}</code>`},
+        {label: "Detail", cls: "reason", render: (r) => esc(r.reason || "")},
+      ], "No incidents.");
+
+      $("decisions").innerHTML = table(decisions, [
+        {label: "When", render: (r) => time(r.evaluated_at)},
+        {label: "", render: (r) => badge(r.decision)},
+        {label: "Risk", cls: "num", render: (r) => esc(r.risk_score)},
+        {label: "Session", render: (r) => `<code>${esc(r.session_id)}</code>`},
+        {label: "State", render: (r) => esc(r.session_state === r.resulting_state
+          ? r.session_state : `${r.session_state} → ${r.resulting_state}`)},
+        {label: "Reason", cls: "reason", render: (r) => esc(r.reason)},
+        {label: "ms", cls: "num", render: (r) => esc(r.latency_ms != null ? Number(r.latency_ms).toFixed(1) : "")},
+      ], "No decisions yet.");
+
+      const disabled = Object.entries(tools.disabled || {});
+      $("tools").innerHTML =
+        (tools.enabled || []).map((t) => `<span class="badge ALLOW">${esc(t.name)}</span>`).join(" ") +
+        (disabled.length ? "<div style='margin-top:8px'>" + disabled.map(([n, why]) =>
+          `<div class="muted"><span class="badge BLOCK">${esc(n)}</span> ${esc(why)}</div>`).join("") + "</div>" : "");
+
+      $("updated").textContent = "updated " + new Date().toLocaleTimeString();
+    } catch (error) {
+      $("error").textContent = error.message;
+      $("updated").textContent = "offline";
+    }
+  }
+
+  async function lookUpSession(reset) {
+    const id = $("session-id").value.trim();
+    if (!id) return;
+    try {
+      if (reset) await api(`/v1/sessions/${encodeURIComponent(id)}/reset`, {method: "POST"});
+      const s = await api(`/v1/sessions/${encodeURIComponent(id)}`);
+      $("session").innerHTML =
+        `<div>State ${badge(s.state === "NORMAL" ? "ALLOW" : s.state === "QUARANTINED" ? "BLOCK" : "PENDING")} ` +
+        `<strong>${esc(s.state)}</strong>, cumulative risk ${esc(s.cumulative_risk)}, ` +
+        `${s.decisions.length} decisions</div>`;
+    } catch (error) { $("session").innerHTML = `<div class="error">${esc(error.message)}</div>`; }
+    refresh();
+  }
+  $("session-look").addEventListener("click", () => lookUpSession(false));
+  $("session-reset").addEventListener("click", () => lookUpSession(true));
+
+  refresh();
+  setInterval(refresh, 5000);
+})();
+</script>
+</body>
+</html>

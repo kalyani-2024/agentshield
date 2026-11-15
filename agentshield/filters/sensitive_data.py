@@ -91,7 +91,9 @@ class SensitiveDataFilter(SecurityFilter):
         ]
         if call.category in (ToolCategory.READ_LOCAL, ToolCategory.WRITE_LOCAL) and call.destination:
             paths.append(call.destination)
-        return paths
+        # the destination is usually the path argument itself; one resource is
+        # one piece of evidence, not two that corroborate each other
+        return list(dict.fromkeys(paths))
 
 
 def _redact(secret: str) -> str:

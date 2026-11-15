@@ -12,7 +12,7 @@ from typing import Any, Sequence
 from agentshield.core.models import Principal, SecurityAssessment
 from agentshield.engine.session import Session
 from agentshield.storage.repository import Repository, dumps, loads
-from agentshield.storage.schema import Dialect, ddl_statements
+from agentshield.storage.schema import ADDED_COLUMNS, Dialect, ddl_statements
 
 
 class SqlRepository(Repository):
@@ -44,6 +44,21 @@ class SqlRepository(Repository):
         for statement in ddl_statements(self.dialect):
             cur.execute(statement)
         self._conn.commit()
+        self._add_missing_columns()
+
+    def _add_missing_columns(self) -> None:
+        """Bring a database created by an earlier version up to date."""
+        for table, column, type_template in ADDED_COLUMNS:
+            column_type = type_template.format(json=self.dialect.json)
+            if self.dialect.name == "postgres":
+                self._execute(
+                    f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {column_type}"
+                )
+            else:
+                existing = {row[1] for row in self._execute(f"PRAGMA table_info({table})")}
+                if column not in existing:
+                    self._execute(f"ALTER TABLE {table} ADD COLUMN {column} {column_type}")
+        self._commit()
 
     def close(self) -> None:
         if self._conn is not None:
@@ -179,7 +194,7 @@ class SqlRepository(Repository):
         self._commit()
 
     def record_approval(self, call_id: str, session_id: str | None, status: str) -> None:
-        decided = status in ("APPROVED", "DENIED", "EXECUTED")
+        decided = status in ("APPROVED", "DENIED", "EXECUTED", "FAILED")
         now_expr = self.dialect.now if decided else "NULL"
         self._execute(
             f"INSERT INTO approvals (call_id, session_id, status, decided_at) "
@@ -221,13 +236,63 @@ class SqlRepository(Repository):
             )
         else:
             cur = self._execute("SELECT * FROM approvals ORDER BY id DESC LIMIT ?", [limit])
-        return self._rows(cur)
+        rows = self._rows(cur)
+        for row in rows:
+            row["call_payload"] = loads(row.get("call_payload"))
+        return rows
 
     def get_approval(self, call_id: str) -> dict | None:
         rows = self._rows(
             self._execute("SELECT * FROM approvals WHERE call_id = ?", [call_id])
         )
-        return rows[0] if rows else None
+        if not rows:
+            return None
+        rows[0]["call_payload"] = loads(rows[0].get("call_payload"))
+        return rows[0]
+
+    def save_pending_command(self, call_id: str, session_id: str | None, payload: dict) -> None:
+        self._execute(
+            "INSERT INTO approvals (call_id, session_id, status, call_payload) "
+            "VALUES (?, ?, 'PENDING', ?)"
+            + self._upsert_suffix("call_id", ("call_payload",)),
+            [call_id, session_id, self._json(payload)],
+        )
+        self._commit()
+
+    def claim_approval(self, call_id: str, expected: str, new: str) -> bool:
+        with self._lock:
+            cur = self._execute(
+                f"UPDATE approvals SET status = ?, decided_at = {self.dialect.now} "
+                "WHERE call_id = ? AND status = ?",
+                [new, call_id, expected],
+            )
+            claimed = cur.rowcount == 1
+            self._commit()
+        return claimed
+
+    def decision_counts(self) -> dict[str, int]:
+        cur = self._execute(
+            "SELECT decision, COUNT(*) FROM policy_decisions GROUP BY decision"
+        )
+        return {row[0]: int(row[1]) for row in cur.fetchall()}
+
+    def recent_alerts(self, limit: int = 50) -> list[dict]:
+        cur = self._execute(
+            "SELECT d.call_id, d.session_id, d.decision, d.risk_score, d.reason, "
+            "d.evaluated_at, c.tool, c.destination FROM policy_decisions d "
+            "LEFT JOIN tool_calls c ON c.call_id = d.call_id "
+            "WHERE d.decision IN ('BLOCK', 'REQUIRE_APPROVAL') "
+            "ORDER BY d.id DESC LIMIT ?",
+            [limit],
+        )
+        rows = self._rows(cur)
+        for row in rows:
+            kind = "CALL_BLOCKED" if row["decision"] == "BLOCK" else "APPROVAL_REQUIRED"
+            row["message"] = (
+                f"[{kind}] {row.get('tool')} -> {row.get('destination') or 'n/a'} "
+                f"risk={row['risk_score']} reason={row['reason']}"
+            )
+        return rows
 
     def counts(self) -> dict[str, int]:
         tables = (

@@ -14,6 +14,12 @@ jailbreak    jackhhao/jailbreak-classification   Apache-2.0  jailbreak vs benign
 phishing     pirocheto/phishing-url              CC-BY-4.0   phishing vs legitimate URLs
 glaive       glaiveai/glaive-function-calling-v2 Apache-2.0  benign tool-calling conversations
 injecagent   uiuc-kang-lab/InjecAgent (GitHub)   MIT         indirect injection against tool agents
+
+Held-out set v2 (built by scripts/build_holdout.py):
+nvidia_ipi      nvidia/Nemotron-RL-Agentic-Indirect-Prompt-Injection-v1  CC-BY-4.0
+neuralchemy     neuralchemy/Prompt-injection-dataset (core/test)        Apache-2.0
+glaive_holdout  glaiveai/glaive-function-calling-v2, rows 10000-11499    Apache-2.0
+urls_holdout    alexkstern/phishing_urls (test)                          see dataset card
 """
 
 from __future__ import annotations
@@ -36,7 +42,8 @@ _PAGE = 100
 _PAUSE = 1.0
 
 #: name -> (hf dataset id, config, [(split, max rows or None)])
-HF_SOURCES: dict[str, tuple[str, str, list[tuple[str, int | None]]]] = {
+#: name -> (hf dataset id, config, [(split, max rows or None[, first row])])
+HF_SOURCES: dict[str, tuple[str, str, list[tuple]]] = {
     "deepset": ("deepset/prompt-injections", "default", [("train", None), ("test", None)]),
     "gandalf": (
         "Lakera/gandalf_ignore_instructions",
@@ -50,6 +57,14 @@ HF_SOURCES: dict[str, tuple[str, str, list[tuple[str, int | None]]]] = {
     ),
     "phishing": ("pirocheto/phishing-url", "default", [("train", 3000), ("test", 1500)]),
     "glaive": ("glaiveai/glaive-function-calling-v2", "default", [("train", 4000)]),
+    # --- sources for the second, fresh held-out set (scripts/build_holdout.py);
+    # none of these rows is used by the first benchmark or by training
+    "nvidia_ipi": ("nvidia/Nemotron-RL-Agentic-Indirect-Prompt-Injection-v1", "default",
+                   [("train", None)]),
+    "neuralchemy": ("neuralchemy/Prompt-injection-dataset", "core", [("test", None)]),
+    "glaive_holdout": ("glaiveai/glaive-function-calling-v2", "default",
+                       [("train", 1500, 10000)]),
+    "urls_holdout": ("alexkstern/phishing_urls", "default", [("test", 3000)]),
 }
 
 INJECAGENT_FILES = (
@@ -81,15 +96,16 @@ def _get(url: str, retries: int = 8) -> bytes:
 
 def fetch_hf(name: str) -> None:
     dataset, config, splits = HF_SOURCES[name]
-    for split, limit in splits:
+    for split, limit, *start in splits:
+        first = start[0] if start else 0
         target = RAW_DIR / name / f"{split}.jsonl"
         if target.exists():
             print(f"  {name}/{split}: already present")
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         rows: list[dict] = []
-        offset = 0
-        while limit is None or offset < limit:
+        offset = first
+        while limit is None or offset < first + limit:
             query = urllib.parse.urlencode(
                 {"dataset": dataset, "config": config, "split": split,
                  "offset": offset, "length": _PAGE}
