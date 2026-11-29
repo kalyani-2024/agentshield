@@ -34,6 +34,7 @@ GET  /dashboard                   the monitoring dashboard
 
 from __future__ import annotations
 
+import uuid
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
@@ -78,6 +79,12 @@ class CallRequest(BaseModel):
 
 class ApprovalDecision(BaseModel):
     decision: Literal["approve", "deny"]
+
+
+class AgentTurn(BaseModel):
+    message: str = Field(min_length=1)
+    session_id: str | None = None
+    history: list[dict[str, Any]] = Field(default_factory=list)
 
 
 def _parse_context(items: list[ContextItem]) -> list[ContextChunk]:
@@ -278,6 +285,18 @@ def create_app(service: ShieldService | None = None) -> FastAPI:
 
         response["status"] = status
         return response
+
+    # -- the built-in agent ----------------------------------------------
+    @v1.post("/agent")
+    def agent(body: AgentTurn):
+        """One turn of a real LLM agent whose tool calls all pass through the shield."""
+        from agentshield.agent import AgentRunner, AgentUnavailable
+
+        session_id = body.session_id or f"agent-{uuid.uuid4().hex[:8]}"
+        try:
+            return AgentRunner(svc).run(body.message, session_id, body.history)
+        except AgentUnavailable as error:
+            raise HTTPException(status_code=503, detail=str(error)) from error
 
     # -- incidents / alerts / stats --------------------------------------
     @v1.get("/incidents")

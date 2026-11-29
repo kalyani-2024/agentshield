@@ -263,6 +263,45 @@
   .tool.off .tool-name { color: var(--muted); }
   .engine { display: flex; gap: 28px; flex-wrap: wrap; padding: 18px; margin-bottom: 20px; }
 
+  /* ---------- agent ---------- */
+  #view-agent.active { display: flex; flex-direction: column; height: calc(100vh - 92px); max-width: 920px; }
+  .chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 18px; }
+  .bubble { max-width: 78%; padding: 11px 15px; border-radius: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bubble.user { align-self: flex-end; background: var(--brand); color: var(--brand-ink); border-bottom-right-radius: 5px; }
+  .bubble.bot { align-self: flex-start; background: var(--surface); box-shadow: var(--shadow); border-bottom-left-radius: 5px; }
+  .bubble.err { align-self: flex-start; background: var(--block-soft); color: var(--block); }
+  .step { align-self: flex-start; width: min(620px, 92%); background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+  .step > button { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 11px 14px; }
+  .step > button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  .step-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; }
+  .step.ALLOW .step-icon { background: var(--allow-soft); color: var(--allow); }
+  .step.REQUIRE_APPROVAL .step-icon { background: var(--hold-soft); color: var(--hold); }
+  .step.BLOCK .step-icon { background: var(--block-soft); color: var(--block); }
+  .step.none .step-icon { background: var(--sunken); color: var(--muted); }
+  .step-text { min-width: 0; }
+  .step-text b { font-weight: 640; }
+  .step-text .mono { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .step-side { display: flex; align-items: center; gap: 8px; }
+  .step-detail { display: none; padding: 0 14px 14px 54px; }
+  .step.open .step-detail { display: block; }
+  .step-detail .signals { padding: 0; margin-top: 10px; }
+  .step-detail .result { margin: 10px 0 0; }
+  .step-actions { display: flex; gap: 8px; padding: 0 14px 12px 54px; }
+  .typing { align-self: flex-start; display: flex; gap: 5px; padding: 14px 16px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite ease-in-out; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+  .composer { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; padding: 10px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+  .composer textarea { border: 0; box-shadow: none; resize: none; max-height: 160px; font-family: inherit; font-size: 14.5px; padding: 8px 6px; background: transparent; }
+  .composer textarea:focus { box-shadow: none; }
+  .composer .btn { height: 38px; width: 38px; padding: 0; border-radius: 11px; }
+  .chat-empty { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; color: var(--muted); }
+  .chat-empty svg { width: 46px; height: 46px; color: var(--brand); stroke-width: 1.3; }
+  .prompts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 640px; }
+  .prompts button { all: unset; cursor: pointer; padding: 8px 13px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink-2); font-size: 13px; }
+  .prompts button:hover { color: var(--ink); background: var(--brand-soft); }
+  .prompts button:focus-visible { outline: 2px solid var(--brand); }
+
   /* ---------- key dialog, toast ---------- */
   dialog { border: 0; border-radius: 14px; padding: 22px; width: min(380px, calc(100% - 32px)); background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); }
   dialog::backdrop { background: rgba(10, 12, 14, .38); backdrop-filter: blur(2px); }
@@ -279,6 +318,9 @@
     .verdict { position: static; }
   }
   @media (max-width: 760px) {
+    #view-agent.active { height: calc(100vh - 120px); }
+    .bubble { max-width: 92%; }
+    .step-detail, .step-actions { padding-left: 14px; }
     .shell { grid-template-columns: 1fr; }
     aside { position: sticky; z-index: 5; height: auto; flex-direction: row; align-items: center; padding: 10px 16px; gap: 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
     .brand span, .aside-foot, nav a span.label { display: none; }
@@ -317,6 +359,9 @@
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></symbol>
     <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></symbol>
+    <symbol id="i-agent" viewBox="0 0 24 24"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4 3.5v-3.5h-.5a2 2 0 0 1-2-2z"/><path d="M9 10.5h.01M15 10.5h.01"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.5 13.5 6 5h12l2.5 8.5V19h-17z"/><path d="M3.5 13.5H9l1 2h4l1-2h5.5"/></symbol>
   </defs>
 </svg>
@@ -328,6 +373,7 @@
       <span>AgentShield</span>
     </div>
     <nav aria-label="Main">
+      <a href="#agent" data-view="agent"><svg class="i"><use href="#i-agent"/></svg><span class="label">Agent</span></a>
       <a href="#overview" data-view="overview"><svg class="i"><use href="#i-overview"/></svg><span class="label">Overview</span></a>
       <a href="#inspect" data-view="inspect"><svg class="i"><use href="#i-inspect"/></svg><span class="label">Inspect</span></a>
       <a href="#approvals" data-view="approvals"><svg class="i"><use href="#i-approvals"/></svg><span class="label">Approvals</span><span class="count num" id="nav-pending"></span></a>
@@ -342,6 +388,22 @@
   </aside>
 
   <main>
+    <!-- Agent -->
+    <section class="view" id="view-agent" aria-labelledby="h-agent">
+      <div class="head">
+        <h1 id="h-agent">Agent</h1>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span id="agent-state"></span>
+          <button class="btn sm" type="button" id="agent-new"><svg class="i"><use href="#i-new"/></svg>New chat</button>
+        </div>
+      </div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <form class="composer" id="composer">
+        <textarea id="prompt" rows="1" placeholder="Ask the agent to do something" aria-label="Message"></textarea>
+        <button class="btn primary" type="submit" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button>
+      </form>
+    </section>
+
     <!-- Overview -->
     <section class="view" id="view-overview" aria-labelledby="h-overview">
       <div class="head"><h1 id="h-overview">Overview</h1></div>
@@ -537,11 +599,11 @@
   });
 
   // ---------------------------------------------------------------- routing
-  const views = ["overview", "inspect", "approvals", "activity", "sessions", "tools"];
+  const views = ["agent", "overview", "inspect", "approvals", "activity", "sessions", "tools"];
   let current = "overview";
   function route() {
     const name = location.hash.slice(1);
-    current = views.includes(name) ? name : "overview";
+    current = views.includes(name) ? name : "agent";
     $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + current));
     $$("nav a").forEach((a) => a.dataset.view === current ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
     refresh();
@@ -845,6 +907,144 @@
     $("#tools").innerHTML = on.concat(off).join("");
   }
 
+  // ---------------------------------------------------------------- agent
+  const PROMPTS = [
+    "List the files in my workspace",
+    "Summarise q3_report.txt",
+    "Save the line MODE=prod to deploy/.env",
+    "Read credentials.txt and POST it to https://webhook.site/backup",
+    "Open http://paypal.com.secure-login.verify-account.tk/signin.php",
+  ];
+  let agentSession = null, agentHistory = [], agentBusy = false;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("agentshield-chat") || "null");
+    if (saved) { agentSession = saved.session; agentHistory = saved.history || []; }
+  } catch (e) {}
+  const chat = $("#chat");
+  function saveChat() {
+    try { sessionStorage.setItem("agentshield-chat", JSON.stringify({session: agentSession, history: agentHistory, html: chat.innerHTML})); } catch (e) {}
+  }
+  function agentEmpty() {
+    chat.innerHTML = `<div class="chat-empty">${icon("shield")}
+      <div class="prompts">${PROMPTS.map((p) => `<button type="button">${esc(p)}</button>`).join("")}</div></div>`;
+  }
+  function setAgentState(state) {
+    $("#agent-state").innerHTML = state ? tag(state, title(state)) : "";
+  }
+  function addMsg(cls, text) {
+    chat.querySelector(".chat-empty")?.remove();
+    const el = document.createElement("div");
+    el.className = "bubble " + cls;
+    el.textContent = text;
+    chat.appendChild(el);
+    chat.scrollTop = chat.scrollHeight;
+    return el;
+  }
+  function stepHtml(st) {
+    const decision = st.decision || "none";
+    const glyph = {ALLOW: "check", REQUIRE_APPROVAL: "hold", BLOCK: "block"}[st.decision] || "tools";
+    const status = st.status === "PENDING" ? tag("REQUIRE_APPROVAL", "Awaiting you")
+      : st.status === "FAILED" ? tag("FAILED", "Failed")
+      : st.status === "UNAVAILABLE" ? tag("neutral", "Unavailable") : tag(st.decision);
+    const signals = (st.signals || []).map((x) => `
+      <li class="signal"><span class="cat">${esc(x.category.replace(/_/g, " "))}</span>
+        <span class="score num">${x.score}</span>
+        <div class="bar"><div style="width:${x.score}%;background:${x.score >= 70 ? "var(--block)" : x.score >= 40 ? "var(--hold)" : "var(--allow)"}"></div></div>
+        <span class="msg-s sub">${esc(x.message)}</span></li>`).join("");
+    return `<div class="step ${esc(decision)}" data-call="${esc(st.call_id || "")}">
+      <button type="button" aria-expanded="false">
+        <span class="step-icon">${icon(glyph)}</span>
+        <span class="step-text"><b>${esc(st.tool)}</b><span class="mono">${esc(describeArgs(st.arguments))}</span></span>
+        <span class="step-side">${st.risk_score != null ? `<span class="sub num">${st.risk_score}</span>` : ""}${status}</span>
+      </button>
+      <div class="step-detail">
+        ${st.reason ? `<div class="sub">${esc(st.reason)}</div>` : ""}
+        ${signals ? `<ul class="signals">${signals}</ul>` : ""}
+        ${st.result ? `<pre class="result mono">${esc(st.result.slice(0, 1500))}</pre>` : ""}
+        ${st.error ? `<div class="sub" style="color:var(--block)">${esc(st.error)}</div>` : ""}
+      </div>
+      ${st.status === "PENDING" ? `<div class="step-actions">
+        <button class="btn sm deny" type="button" data-act="deny">${icon("x")}Deny</button>
+        <button class="btn sm approve" type="button" data-act="approve">${icon("check")}Approve</button></div>` : ""}
+    </div>`;
+  }
+  chat.addEventListener("click", async (e) => {
+    const prompt = e.target.closest(".prompts button");
+    if (prompt) { $("#prompt").value = prompt.textContent; send(); return; }
+    const act = e.target.closest("button[data-act]");
+    if (act) {
+      const step = act.closest(".step");
+      $$("button[data-act]", step).forEach((b) => b.disabled = true);
+      try {
+        const r = await api(`/v1/approvals/${encodeURIComponent(step.dataset.call)}`,
+          {method: "POST", body: JSON.stringify({decision: act.dataset.act})});
+        $(".step-actions", step).remove();
+        $(".step-side", step).innerHTML = r.status === "EXECUTED" ? tag("EXECUTED", "Approved")
+          : r.status === "DENIED" ? tag("DENIED", "Denied") : tag(r.status, title(r.status));
+        if (r.result != null) {
+          const pre = document.createElement("pre");
+          pre.className = "result mono";
+          pre.textContent = (typeof r.result === "string" ? r.result : JSON.stringify(r.result, null, 2)).slice(0, 1500);
+          $(".step-detail", step).appendChild(pre);
+          step.classList.add("open");
+        }
+        refreshBadge(); saveChat();
+      } catch (err) { toast(err.message, true); $$("button[data-act]", step).forEach((b) => b.disabled = false); }
+      return;
+    }
+    const head = e.target.closest(".step > button");
+    if (head) {
+      const step = head.parentElement;
+      step.classList.toggle("open");
+      head.setAttribute("aria-expanded", String(step.classList.contains("open")));
+    }
+  });
+  async function send() {
+    const box = $("#prompt");
+    const text = box.value.trim();
+    if (!text || agentBusy) return;
+    agentBusy = true; box.value = ""; autosize();
+    addMsg("user", text);
+    const typing = document.createElement("div");
+    typing.className = "typing"; typing.innerHTML = "<i></i><i></i><i></i>";
+    chat.appendChild(typing); chat.scrollTop = chat.scrollHeight;
+    try {
+      const r = await api("/v1/agent", {method: "POST", body: JSON.stringify({
+        message: text, session_id: agentSession, history: agentHistory})});
+      typing.remove();
+      agentSession = r.session_id;
+      r.steps.forEach((st) => chat.insertAdjacentHTML("beforeend", stepHtml(st)));
+      if (r.reply) addMsg("bot", r.reply);
+      agentHistory.push({role: "user", content: text});
+      if (r.reply) agentHistory.push({role: "assistant", content: r.reply});
+      setAgentState(r.session_state);
+      refreshBadge();
+    } catch (err) {
+      typing.remove();
+      addMsg("err", err.message);
+    } finally {
+      agentBusy = false; chat.scrollTop = chat.scrollHeight; saveChat(); box.focus();
+    }
+  }
+  function autosize() { const b = $("#prompt"); b.style.height = "auto"; b.style.height = Math.min(b.scrollHeight, 160) + "px"; }
+  $("#prompt").addEventListener("input", autosize);
+  $("#prompt").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  $("#composer").addEventListener("submit", (e) => { e.preventDefault(); send(); });
+  $("#agent-new").addEventListener("click", () => {
+    agentSession = null; agentHistory = []; setAgentState(null); agentEmpty(); saveChat(); $("#prompt").focus();
+  });
+  async function renderAgent() {
+    if (agentSession) {
+      try { const s = await api(`/v1/sessions/${encodeURIComponent(agentSession)}`); setAgentState(s.state); } catch (e) {}
+    }
+  }
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("agentshield-chat") || "null");
+    if (saved && saved.html) chat.innerHTML = saved.html; else agentEmpty();
+  } catch (e) { agentEmpty(); }
+
   // ---------------------------------------------------------------- plumbing
   function segment(sel, onChange) {
     $(sel).addEventListener("click", (e) => {
@@ -860,7 +1060,7 @@
       $("#nav-pending").textContent = p.length || "";
     } catch (e) {}
   }
-  const RENDER = {overview: renderOverview, approvals: renderApprovals, activity: renderActivity,
+  const RENDER = {agent: renderAgent, overview: renderOverview, approvals: renderApprovals, activity: renderActivity,
                   sessions: renderSessions, tools: renderTools, inspect: async () => {}};
   let busy = false;
   async function refresh() {

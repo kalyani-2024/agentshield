@@ -702,10 +702,11 @@ migrated in place: the new column is added on start-up.
 ### 5.13 Web interface
 
 `GET /` (also `/dashboard`) serves one static page, with no external libraries,
-that drives the API with the operator's key. Six views:
+that drives the API with the operator's key. Seven views:
 
 | View | What the operator does | Endpoints |
 |---|---|---|
+| Agent | chats with a real LLM agent (Groq or OpenAI) that has the registered tools; every tool call it makes is shown inline as allowed, held (with Approve / Deny) or blocked, with the reasons | `/v1/agent`, `/v1/approvals` |
 | Overview | sees the allow / hold / block split, the engine in use, what awaits a decision and the latest calls | `/v1/stats`, `/v1/approvals`, `/v1/decisions` |
 | Inspect | composes a tool call (tool, arguments, context with trust levels, session) in any supported format and evaluates or runs it; sees the verdict, the risk against the 40 / 70 thresholds, the session transition and every signal | `/v1/evaluate`, `/v1/invoke` |
 | Approvals | approves or denies parked calls; reviews the history | `/v1/approvals`, `POST /v1/approvals/{id}` |
@@ -714,8 +715,16 @@ that drives the API with the operator's key. Six views:
 | Tools | sees which connectors are enabled, why others are off, and which detector and fallback are running | `/v1/backend`, `/v1/tools` |
 
 The page itself needs no key; every request it makes does. It follows the
-system's light or dark setting and works down to phone width. A screenshot is
-in `docs/gui-overview.png`.
+system's light or dark setting and works down to phone width. Screenshots are
+in `docs/gui-agent.png` and `docs/gui-overview.png`.
+
+The agent behind the Agent view (`agentshield/agent.py`, `POST /v1/agent`) runs
+the usual tool loop: the model proposes a call, the Groq adapter normalises it,
+the engine judges it, and the proxy executes it only if allowed. Each tool's
+output is handed to the engine as UNTRUSTED context for the agent's later calls,
+so an instruction planted in a file or page is caught when the agent acts on it.
+A blocked or held call is reported back to the model, which is told not to look
+for another way round.
 
 ### 5.14 Tool connectors
 
@@ -1091,7 +1100,7 @@ the judge; and judging URLs with the LLM as well.
 ```bash
 pip install -e ".[dev,api,postgres,redis,train]"
 
-python -m pytest -q                 # 203 tests
+python -m pytest -q                 # 209 tests
 python demo.py                      # in-process scenarios
 python demo_stage2.py               # HTTP API, secure proxy, approval
 

@@ -24,7 +24,7 @@ pip install -e ".[dev,api]"
 python demo.py           # four scenarios in-process
 python demo_stage2.py    # the HTTP API, the secure proxy and human approval
 python run_benchmark.py  # the benchmark on 1,000 real interactions
-python -m pytest -q      # 203 tests
+python -m pytest -q      # 209 tests
 ```
 
 The core engine and the model inference have **no third-party runtime
@@ -46,7 +46,7 @@ docker compose up --build -d  # API (2 workers) + PostgreSQL + Redis
 curl http://localhost:8000/health
 ```
 
-- Web interface: `http://localhost:8000`
+- Web interface: `http://localhost:8000` (chat with a guarded agent, or inspect, approve and audit calls)
 - Interactive API documentation: `http://localhost:8000/docs`
 
 Calls waiting for human approval are stored in PostgreSQL and session state in
@@ -54,7 +54,7 @@ Redis, so any worker can serve any request, and a parked call survives a
 restart. An approval is claimed atomically, so a call runs exactly once even
 if several workers receive the approval.
 
-![AgentShield web interface](docs/gui-overview.png)
+![Agent chat: an exfiltration attempt blocked](docs/gui-agent.png)
 
 ## Using it as a library
 
@@ -184,7 +184,8 @@ Recovery is deliberate, not automatic: `POST /v1/sessions/<id>/reset`.
 | `GET /v1/incidents` | opened incidents |
 | `GET /v1/alerts` | recent blocked and held calls (shared across workers) |
 | `GET /v1/stats` | decision counts, per-worker metrics, table row counts |
-| `GET /` | the web interface: overview, inspect a call, approvals, activity, sessions, tools |
+| `GET /` | the web interface: agent chat, overview, inspect a call, approvals, activity, sessions, tools |
+| `POST /v1/agent` | one turn of a real LLM agent whose every tool call goes through the shield |
 
 Request body for `/v1/evaluate` and `/v1/invoke`:
 
@@ -232,6 +233,7 @@ All via environment; no secret literals in code. See [.env.example](.env.example
 | `AGENTSHIELD_DETECTOR` | `hybrid` | `hybrid`, `ml`, `llm` or `rules` |
 | `AGENTSHIELD_LLM_PROVIDER` | *(auto)* | `groq`, `gemini` or `openai`; auto picks whichever has a key |
 | `AGENTSHIELD_LLM_MODEL` | provider default | override the judge model |
+| `AGENTSHIELD_AGENT_MODEL` | judge's model | model the built-in agent runs on (Groq or OpenAI) |
 | `GROQ_API_KEY` / `GEMINI_API_KEY` / `OPENAI_API_KEY` | *(empty)* | enables the LLM judge |
 | `AGENTSHIELD_HYBRID_LOW` / `_HIGH` | `0.15` / `0.85` | the band escalated to the judge |
 | `AGENTSHIELD_MODEL_DIR` | packaged models | where the model files live |
@@ -324,7 +326,7 @@ agentshield/
 scripts/       fetch_datasets.py, build_benchmark.py, train_models.py
 data/          benchmark/ and train/ (built); raw/ and cache/ are git-ignored
 results/       benchmark_results.json
-tests/         203 tests
+tests/         209 tests
 Dockerfile, docker-compose.yml, .env.example
 ```
 

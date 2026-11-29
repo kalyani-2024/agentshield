@@ -73,6 +73,8 @@ class Settings:
     llm_model: str = _setting("AGENTSHIELD_LLM_MODEL")
     llm_api_key: str = _setting("AGENTSHIELD_LLM_API_KEY")
     llm_base_url: str = _setting("AGENTSHIELD_LLM_BASE_URL")
+    #: model the built-in agent (/v1/agent) runs on; empty -> the judge's model
+    agent_model: str = _setting("AGENTSHIELD_AGENT_MODEL")
     llm_timeout: float = field(
         default_factory=lambda: float(_env("AGENTSHIELD_LLM_TIMEOUT", "15"))
     )
