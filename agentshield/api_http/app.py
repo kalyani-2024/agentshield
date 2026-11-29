@@ -40,7 +40,7 @@ from typing import Any, Literal
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from agentshield.core.exceptions import AdapterError
@@ -48,7 +48,7 @@ from agentshield.core.models import ContextChunk, ToolCall, TrustLevel
 from agentshield.proxy.commands import CommandStatus
 from agentshield.service import ShieldService, build_service
 
-#: the monitoring dashboard: one static page that reads the /v1 endpoints
+#: the web interface: one static page that drives the /v1 endpoints
 DASHBOARD_HTML = Path(__file__).resolve().parent / "dashboard.html"
 
 
@@ -207,15 +207,16 @@ def create_app(service: ShieldService | None = None) -> FastAPI:
         """An approvals row for the API: the parked call summarised, not dumped."""
         payload = row.pop("call_payload", None) or {}
         call = payload.get("call") or {}
+        logged = {k: row.pop(k, None) for k in ("call_tool", "call_destination", "call_arguments",
+                                                  "decision_risk", "decision_reason")}
         # a stored call is one this service executes once approved (/v1/invoke);
         # without one the agent runtime runs it itself (/v1/evaluate)
         row["executes_on_approval"] = bool(call)
-        if call:
-            row["tool"] = call.get("tool")
-            row["arguments"] = call.get("arguments")
-            row["destination"] = call.get("destination")
-            row["risk_score"] = payload.get("risk_score")
-            row["reason"] = payload.get("reason")
+        row["tool"] = call.get("tool") or logged["call_tool"]
+        row["arguments"] = call.get("arguments") or logged["call_arguments"]
+        row["destination"] = call.get("destination") or logged["call_destination"]
+        row["risk_score"] = payload.get("risk_score", logged["decision_risk"])
+        row["reason"] = payload.get("reason") or logged["decision_reason"]
         return row
 
     @v1.get("/approvals")
@@ -306,7 +307,7 @@ def create_app(service: ShieldService | None = None) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def root():
-        return RedirectResponse("/dashboard")
+        return HTMLResponse(DASHBOARD_HTML.read_text(encoding="utf-8"))
 
     app.include_router(v1)
     return app

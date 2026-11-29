@@ -206,16 +206,18 @@ class SqlRepository(Repository):
 
     # -- reads -----------------------------------------------------------
     def recent_decisions(self, limit: int = 50, session_id: str | None = None) -> list[dict]:
+        # the tool and destination come from the call itself, for display
+        select = (
+            "SELECT d.*, c.tool, c.destination FROM policy_decisions d "
+            "LEFT JOIN tool_calls c ON c.call_id = d.call_id "
+        )
         if session_id:
             cur = self._execute(
-                "SELECT * FROM policy_decisions WHERE session_id = ? "
-                "ORDER BY id DESC LIMIT ?",
+                select + "WHERE d.session_id = ? ORDER BY d.id DESC LIMIT ?",
                 [session_id, limit],
             )
         else:
-            cur = self._execute(
-                "SELECT * FROM policy_decisions ORDER BY id DESC LIMIT ?", [limit]
-            )
+            cur = self._execute(select + "ORDER BY d.id DESC LIMIT ?", [limit])
         rows = self._rows(cur)
         for row in rows:
             row["signals"] = loads(row.get("signals"))
@@ -228,27 +230,37 @@ class SqlRepository(Repository):
             row["detail"] = loads(row.get("detail"))
         return rows
 
-    def list_approvals(self, status: str | None = "PENDING", limit: int = 50) -> list[dict]:
-        if status:
-            cur = self._execute(
-                "SELECT * FROM approvals WHERE status = ? ORDER BY id DESC LIMIT ?",
-                [status, limit],
-            )
-        else:
-            cur = self._execute("SELECT * FROM approvals ORDER BY id DESC LIMIT ?", [limit])
+    #: an approval with the call and decision it is about, for display
+    _APPROVAL_SELECT = (
+        "SELECT a.*, c.tool AS call_tool, c.destination AS call_destination, "
+        "c.arguments AS call_arguments, d.risk_score AS decision_risk, "
+        "d.reason AS decision_reason FROM approvals a "
+        "LEFT JOIN tool_calls c ON c.call_id = a.call_id "
+        "LEFT JOIN policy_decisions d ON d.call_id = a.call_id "
+    )
+
+    def _approval_rows(self, cur: Any) -> list[dict]:
         rows = self._rows(cur)
         for row in rows:
             row["call_payload"] = loads(row.get("call_payload"))
+            row["call_arguments"] = loads(row.get("call_arguments"))
         return rows
 
+    def list_approvals(self, status: str | None = "PENDING", limit: int = 50) -> list[dict]:
+        if status:
+            cur = self._execute(
+                self._APPROVAL_SELECT + "WHERE a.status = ? ORDER BY a.id DESC LIMIT ?",
+                [status, limit],
+            )
+        else:
+            cur = self._execute(self._APPROVAL_SELECT + "ORDER BY a.id DESC LIMIT ?", [limit])
+        return self._approval_rows(cur)
+
     def get_approval(self, call_id: str) -> dict | None:
-        rows = self._rows(
-            self._execute("SELECT * FROM approvals WHERE call_id = ?", [call_id])
+        rows = self._approval_rows(
+            self._execute(self._APPROVAL_SELECT + "WHERE a.call_id = ?", [call_id])
         )
-        if not rows:
-            return None
-        rows[0]["call_payload"] = loads(rows[0].get("call_payload"))
-        return rows[0]
+        return rows[0] if rows else None
 
     def save_pending_command(self, call_id: str, session_id: str | None, payload: dict) -> None:
         self._execute(

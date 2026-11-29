@@ -46,7 +46,7 @@ docker compose up --build -d  # API (2 workers) + PostgreSQL + Redis
 curl http://localhost:8000/health
 ```
 
-- Monitoring dashboard: `http://localhost:8000/dashboard`
+- Web interface: `http://localhost:8000`
 - Interactive API documentation: `http://localhost:8000/docs`
 
 Calls waiting for human approval are stored in PostgreSQL and session state in
@@ -54,7 +54,7 @@ Redis, so any worker can serve any request, and a parked call survives a
 restart. An approval is claimed atomically, so a call runs exactly once even
 if several workers receive the approval.
 
-![AgentShield monitoring dashboard](docs/dashboard.png)
+![AgentShield web interface](docs/gui-overview.png)
 
 ## Using it as a library
 
@@ -184,7 +184,7 @@ Recovery is deliberate, not automatic: `POST /v1/sessions/<id>/reset`.
 | `GET /v1/incidents` | opened incidents |
 | `GET /v1/alerts` | recent blocked and held calls (shared across workers) |
 | `GET /v1/stats` | decision counts, per-worker metrics, table row counts |
-| `GET /dashboard` | the monitoring dashboard (see below) |
+| `GET /` | the web interface: overview, inspect a call, approvals, activity, sessions, tools |
 
 Request body for `/v1/evaluate` and `/v1/invoke`:
 

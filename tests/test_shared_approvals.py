@@ -156,8 +156,8 @@ def test_the_dashboard_is_served(settings):
     client = worker(settings)
     page = client.get("/dashboard")
     assert page.status_code == 200
-    assert "AgentShield Monitor" in page.text and "/v1/approvals" in page.text
-    assert client.get("/", follow_redirects=False).headers["location"] == "/dashboard"
+    assert "<title>AgentShield</title>" in page.text and "/v1/approvals" in page.text
+    assert client.get("/").text == page.text
 
 
 def test_the_dashboard_page_needs_no_key_but_its_data_does(settings):

@@ -699,23 +699,23 @@ depends on lives in a single process, so `docker compose` runs two API workers
 workers starting together do not race on `CREATE TABLE`. An older database is
 migrated in place: the new column is added on start-up.
 
-### 5.13 Monitoring dashboard
+### 5.13 Web interface
 
-`GET /dashboard` serves one static page (no external libraries) that polls the
-API every five seconds with the operator's API key:
+`GET /` (also `/dashboard`) serves one static page, with no external libraries,
+that drives the API with the operator's key. Six views:
 
-| Panel | Source |
-|---|---|
-| decision counts, pending approvals, incidents | `/v1/stats` (counts from the shared database) |
-| pending approvals, with Approve and Deny buttons | `/v1/approvals`, `POST /v1/approvals/{id}` |
-| alerts: blocked and held calls | `/v1/alerts` (from the database, so every worker's) |
-| incidents | `/v1/incidents` |
-| recent decisions with state transitions | `/v1/decisions` |
-| session lookup and reset | `/v1/sessions/{id}` |
-| detector in use, fallbacks, enabled and disabled tools | `/v1/backend`, `/v1/tools` |
+| View | What the operator does | Endpoints |
+|---|---|---|
+| Overview | sees the allow / hold / block split, the engine in use, what awaits a decision and the latest calls | `/v1/stats`, `/v1/approvals`, `/v1/decisions` |
+| Inspect | composes a tool call (tool, arguments, context with trust levels, session) in any supported format and evaluates or runs it; sees the verdict, the risk against the 40 / 70 thresholds, the session transition and every signal | `/v1/evaluate`, `/v1/invoke` |
+| Approvals | approves or denies parked calls; reviews the history | `/v1/approvals`, `POST /v1/approvals/{id}` |
+| Activity | filters and searches every decision | `/v1/decisions` |
+| Sessions | sees each session's state on the four-step ladder, its decisions, and resets it | `/v1/sessions/{id}`, `POST .../reset` |
+| Tools | sees which connectors are enabled, why others are off, and which detector and fallback are running | `/v1/backend`, `/v1/tools` |
 
-The page itself needs no key; every request it makes does. A screenshot of the
-dashboard on a live PostgreSQL + Redis stack is in `docs/dashboard.png`.
+The page itself needs no key; every request it makes does. It follows the
+system's light or dark setting and works down to phone width. A screenshot is
+in `docs/gui-overview.png`.
 
 ### 5.14 Tool connectors
 
@@ -1166,7 +1166,7 @@ Every recipe is additive: none of them changes the engine.
 | Results confirmed on a fresh held-out set | done (7.5): the ranking holds, absolute numbers fall |
 | Rule-based, ML, LLM-judge and hybrid approaches compared | done: all four measured with a live LLM, at detector level and end to end |
 | Precision, recall, F1, FPR, attack success rate, added latency | done |
-| Monitoring dashboard | done (5.13), `GET /dashboard` |
+| Monitoring dashboard | done (5.13): a web interface at `GET /` |
 
 Limitations:
 
@@ -1180,7 +1180,7 @@ Limitations:
   is classed UNKNOWN and is then invisible to the sequence rules.
 - Metrics that are not stored (average latency, per-signal counts) are kept
   per worker; everything stored (decisions, approvals, incidents, alerts) is
-  shared. The dashboard labels the per-worker figure as such.
+  shared. The interface labels the per-worker figure as such.
 - Benchmark sources are themselves partly constructed: InjecAgent composes
   user tasks with attacker instructions, and glaive conversations are
   model-generated. They are public and widely used, but they are not logs of

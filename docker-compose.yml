@@ -6,7 +6,7 @@
 #
 # The API runs several worker processes: sessions are shared through Redis and
 # calls waiting for human approval through PostgreSQL, so any worker can serve
-# any request.  The monitoring dashboard is at http://localhost:8000/dashboard
+# any request.  The web interface is at http://localhost:8000
 
 services:
   api:
