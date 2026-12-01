@@ -22,7 +22,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from agentshield.core.models import ContextChunk, Principal, TrustLevel
+from agentshield.core.models import ContextChunk, Decision, Principal, TrustLevel
 from agentshield.detection.factory import resolve_llm
 from agentshield.detection.llm_judge import PROVIDERS
 from agentshield.proxy.commands import CommandStatus
@@ -76,6 +76,10 @@ TOOL_SPECS: dict[str, dict] = {
             "body": {"type": "string"}}, "required": ["recipient", "body"]},
     },
 }
+
+#: tools the agent offers even with no connector configured: the engine judges
+#: the call and a human can decide it, but nothing is executed
+JUDGE_ONLY = {"send_email": "Not sent: no email account is configured."}
 
 #: longest tool output handed back to the model
 MAX_TOOL_OUTPUT = 6000
@@ -141,6 +145,8 @@ class AgentRunner:
     def run(self, message: str, session_id: str, history: list[dict] | None = None) -> dict:
         shield = self.service.shield
         tool_names = [n for n in shield.proxy.registry.names() if n in TOOL_SPECS]
+        tool_names += [n for n in JUDGE_ONLY
+                       if n in self.service.disabled_tools and n not in tool_names]
         tools = [{"type": "function", "function": {"name": n, **TOOL_SPECS[n]}}
                  for n in tool_names]
         principal = Principal(id="agent-user", allowed_tools=frozenset(tool_names))
@@ -192,7 +198,10 @@ class AgentRunner:
             arguments = {}
         step: dict[str, Any] = {"tool": name, "arguments": arguments}
 
-        if name not in shield.proxy.registry:
+        registered = name in shield.proxy.registry
+        judge_only = (not registered and name in JUDGE_ONLY
+                      and name in self.service.disabled_tools)
+        if not registered and not judge_only:
             step.update(status="UNAVAILABLE", decision=None)
             return step, f"No tool named {name!r} is available."
 
@@ -201,6 +210,8 @@ class AgentRunner:
             framework="groq", principal=principal, session_id=session_id,
             context=list(context),
         )
+        if judge_only:
+            return self._judged_call(step, call)
         try:
             command = shield.invoke(call, raise_on_deny=False)
         except Exception as error:  # allowed, but the tool itself failed
@@ -227,3 +238,30 @@ class AgentRunner:
             return step, ("Held by the security firewall for human approval. It has not run. "
                           "Tell the user it is waiting for their approval.")
         return step, f"Blocked by the security firewall: {assessment.reason}. It did not run."
+
+    def _judged_call(self, step: dict, call: Any) -> tuple[dict, str]:
+        """Decide a call that has no connector behind it; it never executes.
+
+        A held call is recorded by the persistence observer like any other, so
+        it appears in the approval queue and a human can approve or deny it.
+        """
+        assessment = self.service.shield.evaluate(call)
+        note = JUDGE_ONLY[call.tool]
+        status = {Decision.ALLOW: "NOT_SENT", Decision.BLOCK: "DENIED"}.get(
+            assessment.decision, "PENDING")
+        step.update(
+            call_id=call.call_id,
+            status=status,
+            decision=assessment.decision.value,
+            risk_score=assessment.risk_score,
+            reason=assessment.reason,
+            signals=[s.to_dict() for s in assessment.top_signals()],
+            session_state=assessment.resulting_state,
+        )
+        if status == "DENIED":
+            return step, f"Blocked by the security firewall: {assessment.reason}. It did not run."
+        step["note"] = note
+        if status == "PENDING":
+            return step, ("Held by the security firewall for human approval. It has not run. "
+                          "Tell the user it is waiting for their approval.")
+        return step, f"Allowed by the security firewall. {note} Tell the user both things."

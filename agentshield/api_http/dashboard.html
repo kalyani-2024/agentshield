@@ -962,6 +962,7 @@
         ${signals ? `<ul class="signals">${signals}</ul>` : ""}
         ${st.result ? `<pre class="result mono">${esc(st.result.slice(0, 1500))}</pre>` : ""}
         ${st.error ? `<div class="sub" style="color:var(--block)">${esc(st.error)}</div>` : ""}
+        ${st.note ? `<div class="sub">${esc(st.note)}</div>` : ""}
       </div>
       ${st.status === "PENDING" ? `<div class="step-actions">
         <button class="btn sm deny" type="button" data-act="deny">${icon("x")}Deny</button>
