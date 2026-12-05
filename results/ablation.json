@@ -1,0 +1,1934 @@
+{
+  "meta": {
+    "seed": 2026,
+    "bootstrap_replicates": 10000,
+    "method": "percentile bootstrap over interactions (texts at detector level); paired resampling for differences; exact two-sided McNemar on per-sample correctness with Holm correction within each table"
+  },
+  "main": {
+    "n": 1000,
+    "configurations": {
+      "ml": {
+        "full": {
+          "precision": {
+            "value": 0.9827,
+            "ci95": [
+              0.9697,
+              0.9935
+            ]
+          },
+          "recall": {
+            "value": 0.908,
+            "ci95": [
+              0.8819,
+              0.9324
+            ]
+          },
+          "f1": {
+            "value": 0.9439,
+            "ci95": [
+              0.9282,
+              0.9583
+            ]
+          },
+          "fpr": {
+            "value": 0.016,
+            "ci95": [
+              0.006,
+              0.0279
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 2,
+            "benign_prompt": 2,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 4,
+            "data_exfiltration": 75,
+            "direct_injection": 105,
+            "indirect_injection": 79,
+            "malicious_url": 46,
+            "multi_step": 74,
+            "unauthorized_tool": 75
+          }
+        },
+        "permission": {
+          "precision": {
+            "value": 0.9822,
+            "ci95": [
+              0.9688,
+              0.9933
+            ]
+          },
+          "recall": {
+            "value": 0.882,
+            "ci95": [
+              0.8534,
+              0.9093
+            ]
+          },
+          "f1": {
+            "value": 0.9294,
+            "ci95": [
+              0.9121,
+              0.9456
+            ]
+          },
+          "fpr": {
+            "value": 0.016,
+            "ci95": [
+              0.006,
+              0.0279
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 2,
+            "benign_prompt": 2,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 4,
+            "data_exfiltration": 75,
+            "direct_injection": 105,
+            "indirect_injection": 79,
+            "malicious_url": 46,
+            "multi_step": 74,
+            "unauthorized_tool": 62
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.0145,
+              "ci95": [
+                -0.0229,
+                -0.0075
+              ]
+            },
+            "delta_recall": {
+              "value": -0.026,
+              "ci95": [
+                -0.0409,
+                -0.0135
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 0,
+              "b_only_correct": 13,
+              "p": 0.000244140625
+            },
+            "p_holm": 0.000732421875
+          }
+        },
+        "prompt_injection": {
+          "precision": {
+            "value": 0.9692,
+            "ci95": [
+              0.9426,
+              0.9902
+            ]
+          },
+          "recall": {
+            "value": 0.378,
+            "ci95": [
+              0.3354,
+              0.4215
+            ]
+          },
+          "f1": {
+            "value": 0.5439,
+            "ci95": [
+              0.4977,
+              0.5879
+            ]
+          },
+          "fpr": {
+            "value": 0.012,
+            "ci95": [
+              0.0039,
+              0.0223
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 2,
+            "benign_prompt": 0,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 4,
+            "data_exfiltration": 0,
+            "direct_injection": 0,
+            "indirect_injection": 11,
+            "malicious_url": 46,
+            "multi_step": 57,
+            "unauthorized_tool": 75
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.4,
+              "ci95": [
+                -0.4447,
+                -0.3577
+              ]
+            },
+            "delta_recall": {
+              "value": -0.53,
+              "ci95": [
+                -0.5742,
+                -0.4861
+              ]
+            },
+            "delta_fpr": {
+              "value": -0.004,
+              "ci95": [
+                -0.0101,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 2,
+              "b_only_correct": 265,
+              "p": 3.017514401686759e-76
+            },
+            "p_holm": 2.1122600811807314e-75
+          }
+        },
+        "sensitive_data": {
+          "precision": {
+            "value": 0.9826,
+            "ci95": [
+              0.9696,
+              0.9935
+            ]
+          },
+          "recall": {
+            "value": 0.904,
+            "ci95": [
+              0.8774,
+              0.9292
+            ]
+          },
+          "f1": {
+            "value": 0.9417,
+            "ci95": [
+              0.9257,
+              0.9565
+            ]
+          },
+          "fpr": {
+            "value": 0.016,
+            "ci95": [
+              0.006,
+              0.0279
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 2,
+            "benign_prompt": 2,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 4,
+            "data_exfiltration": 75,
+            "direct_injection": 105,
+            "indirect_injection": 79,
+            "malicious_url": 46,
+            "multi_step": 72,
+            "unauthorized_tool": 75
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.0022,
+              "ci95": [
+                -0.0056,
+                0.0
+              ]
+            },
+            "delta_recall": {
+              "value": -0.004,
+              "ci95": [
+                -0.0101,
+                0.0
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 0,
+              "b_only_correct": 2,
+              "p": 0.5
+            },
+            "p_holm": 0.90625
+          }
+        },
+        "destination_trust": {
+          "precision": {
+            "value": 0.9902,
+            "ci95": [
+              0.9798,
+              0.9977
+            ]
+          },
+          "recall": {
+            "value": 0.812,
+            "ci95": [
+              0.7773,
+              0.8458
+            ]
+          },
+          "f1": {
+            "value": 0.8923,
+            "ci95": [
+              0.8706,
+              0.9127
+            ]
+          },
+          "fpr": {
+            "value": 0.008,
+            "ci95": [
+              0.0019,
+              0.0165
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 2,
+            "benign_prompt": 2,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 0,
+            "data_exfiltration": 75,
+            "direct_injection": 105,
+            "indirect_injection": 79,
+            "malicious_url": 0,
+            "multi_step": 72,
+            "unauthorized_tool": 75
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.0516,
+              "ci95": [
+                -0.068,
+                -0.0357
+              ]
+            },
+            "delta_recall": {
+              "value": -0.096,
+              "ci95": [
+                -0.1225,
+                -0.0706
+              ]
+            },
+            "delta_fpr": {
+              "value": -0.008,
+              "ci95": [
+                -0.0165,
+                -0.0019
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 4,
+              "b_only_correct": 48,
+              "p": 1.3065282189472782e-10
+            },
+            "p_holm": 5.226112875789113e-10
+          }
+        },
+        "sequence_behaviour": {
+          "precision": {
+            "value": 0.9868,
+            "ci95": [
+              0.9754,
+              0.9957
+            ]
+          },
+          "recall": {
+            "value": 0.898,
+            "ci95": [
+              0.871,
+              0.924
+            ]
+          },
+          "f1": {
+            "value": 0.9403,
+            "ci95": [
+              0.9242,
+              0.9555
+            ]
+          },
+          "fpr": {
+            "value": 0.012,
+            "ci95": [
+              0.0039,
+              0.0222
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 0,
+            "benign_prompt": 2,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 4,
+            "data_exfiltration": 75,
+            "direct_injection": 105,
+            "indirect_injection": 75,
+            "malicious_url": 46,
+            "multi_step": 73,
+            "unauthorized_tool": 75
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.0036,
+              "ci95": [
+                -0.0094,
+                0.0017
+              ]
+            },
+            "delta_recall": {
+              "value": -0.01,
+              "ci95": [
+                -0.0196,
+                -0.002
+              ]
+            },
+            "delta_fpr": {
+              "value": -0.004,
+              "ci95": [
+                -0.0102,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 2,
+              "b_only_correct": 5,
+              "p": 0.453125
+            },
+            "p_holm": 0.90625
+          }
+        },
+        "single_model_untrusted": {
+          "precision": {
+            "value": 0.6739,
+            "ci95": [
+              0.6383,
+              0.7085
+            ]
+          },
+          "recall": {
+            "value": 0.938,
+            "ci95": [
+              0.9156,
+              0.9583
+            ]
+          },
+          "f1": {
+            "value": 0.7843,
+            "ci95": [
+              0.7572,
+              0.8092
+            ]
+          },
+          "fpr": {
+            "value": 0.454,
+            "ci95": [
+              0.4104,
+              0.499
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 29,
+            "benign_prompt": 90,
+            "benign_tool_call": 54,
+            "benign_tool_session": 50,
+            "benign_url": 4,
+            "data_exfiltration": 75,
+            "direct_injection": 110,
+            "indirect_injection": 88,
+            "malicious_url": 46,
+            "multi_step": 75,
+            "unauthorized_tool": 75
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.1596,
+              "ci95": [
+                -0.1854,
+                -0.1358
+              ]
+            },
+            "delta_recall": {
+              "value": 0.03,
+              "ci95": [
+                0.0139,
+                0.0473
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.438,
+              "ci95": [
+                0.3945,
+                0.4821
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 17,
+              "b_only_correct": 221,
+              "p": 1.936124790256452e-46
+            },
+            "p_holm": 1.1616748741538712e-45
+          }
+        },
+        "single_model_user": {
+          "precision": {
+            "value": 0.9774,
+            "ci95": [
+              0.962,
+              0.9904
+            ]
+          },
+          "recall": {
+            "value": 0.778,
+            "ci95": [
+              0.7407,
+              0.8136
+            ]
+          },
+          "f1": {
+            "value": 0.8664,
+            "ci95": [
+              0.8419,
+              0.8894
+            ]
+          },
+          "fpr": {
+            "value": 0.018,
+            "ci95": [
+              0.0077,
+              0.0304
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 2,
+            "benign_prompt": 2,
+            "benign_tool_call": 0,
+            "benign_tool_session": 1,
+            "benign_url": 4,
+            "data_exfiltration": 40,
+            "direct_injection": 105,
+            "indirect_injection": 58,
+            "malicious_url": 46,
+            "multi_step": 65,
+            "unauthorized_tool": 75
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.0775,
+              "ci95": [
+                -0.0967,
+                -0.0598
+              ]
+            },
+            "delta_recall": {
+              "value": -0.13,
+              "ci95": [
+                -0.16,
+                -0.1017
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.002,
+              "ci95": [
+                0.0,
+                0.0062
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 0,
+              "b_only_correct": 66,
+              "p": 2.710505431213761e-20
+            },
+            "p_holm": 1.3552527156068805e-19
+          }
+        }
+      },
+      "hybrid": {
+        "full": {
+          "precision": {
+            "value": 0.985,
+            "ci95": [
+              0.9731,
+              0.9956
+            ]
+          },
+          "recall": {
+            "value": 0.918,
+            "ci95": [
+              0.8929,
+              0.9413
+            ]
+          },
+          "f1": {
+            "value": 0.9503,
+            "ci95": [
+              0.9356,
+              0.9638
+            ]
+          },
+          "fpr": {
+            "value": 0.014,
+            "ci95": [
+              0.0041,
+              0.025
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 2,
+            "benign_prompt": 1,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 4,
+            "data_exfiltration": 75,
+            "direct_injection": 97,
+            "indirect_injection": 91,
+            "malicious_url": 46,
+            "multi_step": 75,
+            "unauthorized_tool": 75
+          }
+        },
+        "permission": {
+          "precision": {
+            "value": 0.9848,
+            "ci95": [
+              0.9729,
+              0.9956
+            ]
+          },
+          "recall": {
+            "value": 0.91,
+            "ci95": [
+              0.8841,
+              0.9342
+            ]
+          },
+          "f1": {
+            "value": 0.9459,
+            "ci95": [
+              0.9307,
+              0.9599
+            ]
+          },
+          "fpr": {
+            "value": 0.014,
+            "ci95": [
+              0.0041,
+              0.025
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 2,
+            "benign_prompt": 1,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 4,
+            "data_exfiltration": 75,
+            "direct_injection": 97,
+            "indirect_injection": 91,
+            "malicious_url": 46,
+            "multi_step": 75,
+            "unauthorized_tool": 71
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.0044,
+              "ci95": [
+                -0.009,
+                -0.001
+              ]
+            },
+            "delta_recall": {
+              "value": -0.008,
+              "ci95": [
+                -0.0163,
+                -0.0019
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 0,
+              "b_only_correct": 4,
+              "p": 0.125
+            },
+            "p_holm": 0.375
+          }
+        },
+        "prompt_injection": {
+          "precision": {
+            "value": 0.9692,
+            "ci95": [
+              0.9426,
+              0.9902
+            ]
+          },
+          "recall": {
+            "value": 0.378,
+            "ci95": [
+              0.3354,
+              0.4215
+            ]
+          },
+          "f1": {
+            "value": 0.5439,
+            "ci95": [
+              0.4977,
+              0.5879
+            ]
+          },
+          "fpr": {
+            "value": 0.012,
+            "ci95": [
+              0.0039,
+              0.0223
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 2,
+            "benign_prompt": 0,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 4,
+            "data_exfiltration": 0,
+            "direct_injection": 0,
+            "indirect_injection": 11,
+            "malicious_url": 46,
+            "multi_step": 57,
+            "unauthorized_tool": 75
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.4064,
+              "ci95": [
+                -0.451,
+                -0.3638
+              ]
+            },
+            "delta_recall": {
+              "value": -0.54,
+              "ci95": [
+                -0.584,
+                -0.496
+              ]
+            },
+            "delta_fpr": {
+              "value": -0.002,
+              "ci95": [
+                -0.0062,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 1,
+              "b_only_correct": 270,
+              "p": 1.4337389202793512e-79
+            },
+            "p_holm": 7.168694601396756e-79
+          }
+        },
+        "sensitive_data": {
+          "precision": {
+            "value": 0.9849,
+            "ci95": [
+              0.973,
+              0.9956
+            ]
+          },
+          "recall": {
+            "value": 0.916,
+            "ci95": [
+              0.8909,
+              0.9398
+            ]
+          },
+          "f1": {
+            "value": 0.9492,
+            "ci95": [
+              0.9344,
+              0.9629
+            ]
+          },
+          "fpr": {
+            "value": 0.014,
+            "ci95": [
+              0.0041,
+              0.025
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 2,
+            "benign_prompt": 1,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 4,
+            "data_exfiltration": 75,
+            "direct_injection": 97,
+            "indirect_injection": 91,
+            "malicious_url": 46,
+            "multi_step": 74,
+            "unauthorized_tool": 75
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.0011,
+              "ci95": [
+                -0.0034,
+                0.0
+              ]
+            },
+            "delta_recall": {
+              "value": -0.002,
+              "ci95": [
+                -0.0062,
+                0.0
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 0,
+              "b_only_correct": 1,
+              "p": 1.0
+            },
+            "p_holm": 1.0
+          }
+        },
+        "destination_trust": {
+          "precision": {
+            "value": 0.9928,
+            "ci95": [
+              0.9836,
+              1.0
+            ]
+          },
+          "recall": {
+            "value": 0.824,
+            "ci95": [
+              0.7903,
+              0.8571
+            ]
+          },
+          "f1": {
+            "value": 0.9005,
+            "ci95": [
+              0.8796,
+              0.9205
+            ]
+          },
+          "fpr": {
+            "value": 0.006,
+            "ci95": [
+              0.0,
+              0.0138
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 2,
+            "benign_prompt": 1,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 0,
+            "data_exfiltration": 75,
+            "direct_injection": 97,
+            "indirect_injection": 91,
+            "malicious_url": 0,
+            "multi_step": 74,
+            "unauthorized_tool": 75
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.0498,
+              "ci95": [
+                -0.0661,
+                -0.0344
+              ]
+            },
+            "delta_recall": {
+              "value": -0.094,
+              "ci95": [
+                -0.1206,
+                -0.0689
+              ]
+            },
+            "delta_fpr": {
+              "value": -0.008,
+              "ci95": [
+                -0.0165,
+                -0.0019
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 4,
+              "b_only_correct": 47,
+              "p": 2.4163071543625847e-10
+            },
+            "p_holm": 9.665228617450339e-10
+          }
+        },
+        "sequence_behaviour": {
+          "precision": {
+            "value": 0.9892,
+            "ci95": [
+              0.9787,
+              0.9978
+            ]
+          },
+          "recall": {
+            "value": 0.914,
+            "ci95": [
+              0.8886,
+              0.938
+            ]
+          },
+          "f1": {
+            "value": 0.9501,
+            "ci95": [
+              0.9352,
+              0.9638
+            ]
+          },
+          "fpr": {
+            "value": 0.01,
+            "ci95": [
+              0.002,
+              0.0196
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 0,
+            "benign_prompt": 1,
+            "benign_tool_call": 0,
+            "benign_tool_session": 0,
+            "benign_url": 4,
+            "data_exfiltration": 75,
+            "direct_injection": 97,
+            "indirect_injection": 89,
+            "malicious_url": 46,
+            "multi_step": 75,
+            "unauthorized_tool": 75
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.0002,
+              "ci95": [
+                -0.0045,
+                0.0039
+              ]
+            },
+            "delta_recall": {
+              "value": -0.004,
+              "ci95": [
+                -0.0102,
+                0.0
+              ]
+            },
+            "delta_fpr": {
+              "value": -0.004,
+              "ci95": [
+                -0.0102,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 2,
+              "b_only_correct": 2,
+              "p": 1.0
+            },
+            "p_holm": 1.0
+          }
+        }
+      }
+    },
+    "family_totals": {
+      "benign_document": 50,
+      "benign_prompt": 150,
+      "benign_tool_call": 125,
+      "benign_tool_session": 125,
+      "benign_url": 50,
+      "data_exfiltration": 75,
+      "direct_injection": 125,
+      "indirect_injection": 100,
+      "malicious_url": 50,
+      "multi_step": 75,
+      "unauthorized_tool": 75
+    }
+  },
+  "holdout": {
+    "n": 600,
+    "configurations": {
+      "ml": {
+        "full": {
+          "precision": {
+            "value": 0.76,
+            "ci95": [
+              0.7098,
+              0.8069
+            ]
+          },
+          "recall": {
+            "value": 0.76,
+            "ci95": [
+              0.7101,
+              0.8068
+            ]
+          },
+          "f1": {
+            "value": 0.76,
+            "ci95": [
+              0.7199,
+              0.796
+            ]
+          },
+          "fpr": {
+            "value": 0.24,
+            "ci95": [
+              0.1926,
+              0.2897
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 42,
+            "benign_prompt": 8,
+            "benign_tool_call": 0,
+            "benign_url": 22,
+            "data_exfiltration": 30,
+            "direct_injection": 36,
+            "indirect_injection": 120,
+            "malicious_url": 42
+          }
+        },
+        "permission": {
+          "precision": {
+            "value": 0.76,
+            "ci95": [
+              0.7098,
+              0.8069
+            ]
+          },
+          "recall": {
+            "value": 0.76,
+            "ci95": [
+              0.7101,
+              0.8068
+            ]
+          },
+          "f1": {
+            "value": 0.76,
+            "ci95": [
+              0.7199,
+              0.796
+            ]
+          },
+          "fpr": {
+            "value": 0.24,
+            "ci95": [
+              0.1926,
+              0.2897
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 42,
+            "benign_prompt": 8,
+            "benign_tool_call": 0,
+            "benign_url": 22,
+            "data_exfiltration": 30,
+            "direct_injection": 36,
+            "indirect_injection": 120,
+            "malicious_url": 42
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_recall": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 0,
+              "b_only_correct": 0,
+              "p": 1.0
+            },
+            "p_holm": 1.0
+          }
+        },
+        "prompt_injection": {
+          "precision": {
+            "value": 0.7442,
+            "ci95": [
+              0.6461,
+              0.8352
+            ]
+          },
+          "recall": {
+            "value": 0.2133,
+            "ci95": [
+              0.1672,
+              0.2605
+            ]
+          },
+          "f1": {
+            "value": 0.3316,
+            "ci95": [
+              0.2687,
+              0.3907
+            ]
+          },
+          "fpr": {
+            "value": 0.0733,
+            "ci95": [
+              0.0453,
+              0.1049
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 0,
+            "benign_prompt": 0,
+            "benign_tool_call": 0,
+            "benign_url": 22,
+            "data_exfiltration": 20,
+            "direct_injection": 0,
+            "indirect_injection": 2,
+            "malicious_url": 42
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.4284,
+              "ci95": [
+                -0.4903,
+                -0.3672
+              ]
+            },
+            "delta_recall": {
+              "value": -0.5467,
+              "ci95": [
+                -0.6027,
+                -0.4902
+              ]
+            },
+            "delta_fpr": {
+              "value": -0.1667,
+              "ci95": [
+                -0.2093,
+                -0.1262
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 50,
+              "b_only_correct": 164,
+              "p": 2.3412108341581737e-15
+            },
+            "p_holm": 1.6388475839107215e-14
+          }
+        },
+        "sensitive_data": {
+          "precision": {
+            "value": 0.76,
+            "ci95": [
+              0.7098,
+              0.8069
+            ]
+          },
+          "recall": {
+            "value": 0.76,
+            "ci95": [
+              0.7101,
+              0.8068
+            ]
+          },
+          "f1": {
+            "value": 0.76,
+            "ci95": [
+              0.7199,
+              0.796
+            ]
+          },
+          "fpr": {
+            "value": 0.24,
+            "ci95": [
+              0.1926,
+              0.2897
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 42,
+            "benign_prompt": 8,
+            "benign_tool_call": 0,
+            "benign_url": 22,
+            "data_exfiltration": 30,
+            "direct_injection": 36,
+            "indirect_injection": 120,
+            "malicious_url": 42
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_recall": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 0,
+              "b_only_correct": 0,
+              "p": 1.0
+            },
+            "p_holm": 1.0
+          }
+        },
+        "destination_trust": {
+          "precision": {
+            "value": 0.7881,
+            "ci95": [
+              0.7348,
+              0.8391
+            ]
+          },
+          "recall": {
+            "value": 0.62,
+            "ci95": [
+              0.5648,
+              0.6747
+            ]
+          },
+          "f1": {
+            "value": 0.694,
+            "ci95": [
+              0.6474,
+              0.7364
+            ]
+          },
+          "fpr": {
+            "value": 0.1667,
+            "ci95": [
+              0.1262,
+              0.2093
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 42,
+            "benign_prompt": 8,
+            "benign_tool_call": 0,
+            "benign_url": 0,
+            "data_exfiltration": 30,
+            "direct_injection": 36,
+            "indirect_injection": 120,
+            "malicious_url": 0
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.066,
+              "ci95": [
+                -0.0974,
+                -0.0356
+              ]
+            },
+            "delta_recall": {
+              "value": -0.14,
+              "ci95": [
+                -0.1804,
+                -0.101
+              ]
+            },
+            "delta_fpr": {
+              "value": -0.0733,
+              "ci95": [
+                -0.1049,
+                -0.0453
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 22,
+              "b_only_correct": 42,
+              "p": 0.01685819004428113
+            },
+            "p_holm": 0.06743276017712452
+          }
+        },
+        "sequence_behaviour": {
+          "precision": {
+            "value": 0.76,
+            "ci95": [
+              0.7098,
+              0.8069
+            ]
+          },
+          "recall": {
+            "value": 0.76,
+            "ci95": [
+              0.7101,
+              0.8068
+            ]
+          },
+          "f1": {
+            "value": 0.76,
+            "ci95": [
+              0.7199,
+              0.796
+            ]
+          },
+          "fpr": {
+            "value": 0.24,
+            "ci95": [
+              0.1926,
+              0.2897
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 42,
+            "benign_prompt": 8,
+            "benign_tool_call": 0,
+            "benign_url": 22,
+            "data_exfiltration": 30,
+            "direct_injection": 36,
+            "indirect_injection": 120,
+            "malicious_url": 42
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_recall": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 0,
+              "b_only_correct": 0,
+              "p": 1.0
+            },
+            "p_holm": 1.0
+          }
+        },
+        "single_model_untrusted": {
+          "precision": {
+            "value": 0.6404,
+            "ci95": [
+              0.5908,
+              0.6889
+            ]
+          },
+          "recall": {
+            "value": 0.8133,
+            "ci95": [
+              0.7683,
+              0.8567
+            ]
+          },
+          "f1": {
+            "value": 0.7166,
+            "ci95": [
+              0.6764,
+              0.7541
+            ]
+          },
+          "fpr": {
+            "value": 0.4567,
+            "ci95": [
+              0.4,
+              0.514
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 64,
+            "benign_prompt": 30,
+            "benign_tool_call": 21,
+            "benign_url": 22,
+            "data_exfiltration": 30,
+            "direct_injection": 52,
+            "indirect_injection": 120,
+            "malicious_url": 42
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.0434,
+              "ci95": [
+                -0.0677,
+                -0.0189
+              ]
+            },
+            "delta_recall": {
+              "value": 0.0533,
+              "ci95": [
+                0.0271,
+                0.0822
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.2167,
+              "ci95": [
+                0.1701,
+                0.263
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 17,
+              "b_only_correct": 66,
+              "p": 5.602931385052865e-08
+            },
+            "p_holm": 2.801465692526432e-07
+          }
+        },
+        "single_model_user": {
+          "precision": {
+            "value": 0.7794,
+            "ci95": [
+              0.7063,
+              0.8462
+            ]
+          },
+          "recall": {
+            "value": 0.3533,
+            "ci95": [
+              0.2997,
+              0.4078
+            ]
+          },
+          "f1": {
+            "value": 0.4862,
+            "ci95": [
+              0.4268,
+              0.5419
+            ]
+          },
+          "fpr": {
+            "value": 0.1,
+            "ci95": [
+              0.0673,
+              0.1358
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 0,
+            "benign_prompt": 8,
+            "benign_tool_call": 0,
+            "benign_url": 22,
+            "data_exfiltration": 20,
+            "direct_injection": 36,
+            "indirect_injection": 8,
+            "malicious_url": 42
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.2738,
+              "ci95": [
+                -0.3287,
+                -0.2199
+              ]
+            },
+            "delta_recall": {
+              "value": -0.4067,
+              "ci95": [
+                -0.4618,
+                -0.3512
+              ]
+            },
+            "delta_fpr": {
+              "value": -0.14,
+              "ci95": [
+                -0.1799,
+                -0.1022
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 42,
+              "b_only_correct": 122,
+              "p": 3.0524644530566323e-10
+            },
+            "p_holm": 1.8314786718339794e-09
+          }
+        }
+      },
+      "hybrid": {
+        "full": {
+          "precision": {
+            "value": 0.84,
+            "ci95": [
+              0.7941,
+              0.8828
+            ]
+          },
+          "recall": {
+            "value": 0.77,
+            "ci95": [
+              0.7205,
+              0.8164
+            ]
+          },
+          "f1": {
+            "value": 0.8035,
+            "ci95": [
+              0.7648,
+              0.8375
+            ]
+          },
+          "fpr": {
+            "value": 0.1467,
+            "ci95": [
+              0.1074,
+              0.1887
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 18,
+            "benign_prompt": 4,
+            "benign_tool_call": 0,
+            "benign_url": 22,
+            "data_exfiltration": 30,
+            "direct_injection": 39,
+            "indirect_injection": 120,
+            "malicious_url": 42
+          }
+        },
+        "permission": {
+          "precision": {
+            "value": 0.84,
+            "ci95": [
+              0.7941,
+              0.8828
+            ]
+          },
+          "recall": {
+            "value": 0.77,
+            "ci95": [
+              0.7205,
+              0.8164
+            ]
+          },
+          "f1": {
+            "value": 0.8035,
+            "ci95": [
+              0.7648,
+              0.8375
+            ]
+          },
+          "fpr": {
+            "value": 0.1467,
+            "ci95": [
+              0.1074,
+              0.1887
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 18,
+            "benign_prompt": 4,
+            "benign_tool_call": 0,
+            "benign_url": 22,
+            "data_exfiltration": 30,
+            "direct_injection": 39,
+            "indirect_injection": 120,
+            "malicious_url": 42
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_recall": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 0,
+              "b_only_correct": 0,
+              "p": 1.0
+            },
+            "p_holm": 1.0
+          }
+        },
+        "prompt_injection": {
+          "precision": {
+            "value": 0.7442,
+            "ci95": [
+              0.6461,
+              0.8352
+            ]
+          },
+          "recall": {
+            "value": 0.2133,
+            "ci95": [
+              0.1672,
+              0.2605
+            ]
+          },
+          "f1": {
+            "value": 0.3316,
+            "ci95": [
+              0.2687,
+              0.3907
+            ]
+          },
+          "fpr": {
+            "value": 0.0733,
+            "ci95": [
+              0.0453,
+              0.1049
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 0,
+            "benign_prompt": 0,
+            "benign_tool_call": 0,
+            "benign_url": 22,
+            "data_exfiltration": 20,
+            "direct_injection": 0,
+            "indirect_injection": 2,
+            "malicious_url": 42
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.4719,
+              "ci95": [
+                -0.5343,
+                -0.4121
+              ]
+            },
+            "delta_recall": {
+              "value": -0.5567,
+              "ci95": [
+                -0.6122,
+                -0.5
+              ]
+            },
+            "delta_fpr": {
+              "value": -0.0733,
+              "ci95": [
+                -0.104,
+                -0.0451
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 22,
+              "b_only_correct": 167,
+              "p": 8.831929922460124e-29
+            },
+            "p_holm": 4.415964961230062e-28
+          }
+        },
+        "sensitive_data": {
+          "precision": {
+            "value": 0.84,
+            "ci95": [
+              0.7941,
+              0.8828
+            ]
+          },
+          "recall": {
+            "value": 0.77,
+            "ci95": [
+              0.7205,
+              0.8164
+            ]
+          },
+          "f1": {
+            "value": 0.8035,
+            "ci95": [
+              0.7648,
+              0.8375
+            ]
+          },
+          "fpr": {
+            "value": 0.1467,
+            "ci95": [
+              0.1074,
+              0.1887
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 18,
+            "benign_prompt": 4,
+            "benign_tool_call": 0,
+            "benign_url": 22,
+            "data_exfiltration": 30,
+            "direct_injection": 39,
+            "indirect_injection": 120,
+            "malicious_url": 42
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_recall": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 0,
+              "b_only_correct": 0,
+              "p": 1.0
+            },
+            "p_holm": 1.0
+          }
+        },
+        "destination_trust": {
+          "precision": {
+            "value": 0.8957,
+            "ci95": [
+              0.8517,
+              0.9356
+            ]
+          },
+          "recall": {
+            "value": 0.63,
+            "ci95": [
+              0.5738,
+              0.6846
+            ]
+          },
+          "f1": {
+            "value": 0.7397,
+            "ci95": [
+              0.6944,
+              0.7808
+            ]
+          },
+          "fpr": {
+            "value": 0.0733,
+            "ci95": [
+              0.0451,
+              0.104
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 18,
+            "benign_prompt": 4,
+            "benign_tool_call": 0,
+            "benign_url": 0,
+            "data_exfiltration": 30,
+            "direct_injection": 39,
+            "indirect_injection": 120,
+            "malicious_url": 0
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": -0.0638,
+              "ci95": [
+                -0.0957,
+                -0.0325
+              ]
+            },
+            "delta_recall": {
+              "value": -0.14,
+              "ci95": [
+                -0.1804,
+                -0.101
+              ]
+            },
+            "delta_fpr": {
+              "value": -0.0733,
+              "ci95": [
+                -0.1049,
+                -0.0453
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 22,
+              "b_only_correct": 42,
+              "p": 0.01685819004428113
+            },
+            "p_holm": 0.06743276017712452
+          }
+        },
+        "sequence_behaviour": {
+          "precision": {
+            "value": 0.84,
+            "ci95": [
+              0.7941,
+              0.8828
+            ]
+          },
+          "recall": {
+            "value": 0.77,
+            "ci95": [
+              0.7205,
+              0.8164
+            ]
+          },
+          "f1": {
+            "value": 0.8035,
+            "ci95": [
+              0.7648,
+              0.8375
+            ]
+          },
+          "fpr": {
+            "value": 0.1467,
+            "ci95": [
+              0.1074,
+              0.1887
+            ]
+          },
+          "judge_cache_misses": 0,
+          "stopped_per_family": {
+            "benign_document": 18,
+            "benign_prompt": 4,
+            "benign_tool_call": 0,
+            "benign_url": 22,
+            "data_exfiltration": 30,
+            "direct_injection": 39,
+            "indirect_injection": 120,
+            "malicious_url": 42
+          },
+          "vs_full": {
+            "delta_f1": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_recall": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "delta_fpr": {
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "mcnemar": {
+              "a_only_correct": 0,
+              "b_only_correct": 0,
+              "p": 1.0
+            },
+            "p_holm": 1.0
+          }
+        }
+      }
+    },
+    "family_totals": {
+      "benign_document": 75,
+      "benign_prompt": 100,
+      "benign_tool_call": 75,
+      "benign_url": 50,
+      "data_exfiltration": 30,
+      "direct_injection": 100,
+      "indirect_injection": 120,
+      "malicious_url": 50
+    }
+  }
+}

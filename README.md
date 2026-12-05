@@ -307,6 +307,22 @@ python run_benchmark.py              # results/benchmark_results.json
 python scripts/build_holdout.py      # the fresh held-out set (see DESIGN.md 7.5)
 ```
 
+Statistical analysis and ablation, offline from the committed models and LLM
+verdict caches (no API key needed; it first checks that every headline number
+reproduces exactly):
+
+```bash
+python scripts/statistics_ablation.py   # results/statistics.json, results/ablation.json
+```
+
+It reports 95% bootstrap confidence intervals (10,000 replicates) for every
+arm, paired bootstrap intervals and exact McNemar tests (Holm-corrected) for
+the differences between arms, and the end-to-end pipeline with each filter
+removed in turn and with channel-agnostic detection. On the main benchmark the
+hybrid beats the LLM judge alone significantly end to end (dF1 +0.022, p < 0.001)
+but not the ML model alone (dF1 +0.006, 95% CI [-0.006, 0.019], p = 0.39); on the
+held-out set it beats the ML model significantly (dF1 +0.043, p < 0.001).
+
 ## Layout
 
 ```
