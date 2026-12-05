@@ -323,6 +323,26 @@ hybrid beats the LLM judge alone significantly end to end (dF1 +0.022, p < 0.001
 but not the ML model alone (dF1 +0.006, 95% CI [-0.006, 0.019], p = 0.39); on the
 held-out set it beats the ML model significantly (dF1 +0.043, p < 0.001).
 
+Comparison with published prompt-injection detectors, each placed in the
+position of AgentShield's own detector (Meta Llama Prompt Guard 2 86M via Groq,
+and ProtectAI deberta-v3-base-prompt-injection-v2 locally on the CPU):
+
+```bash
+pip install transformers torch       # for the DeBERTa baseline
+python scripts/external_baselines.py # results/baselines.json, from the committed score caches
+```
+
+| End-to-end F1 (FPR) | Main benchmark | Held-out set |
+|---|---|---|
+| AgentShield hybrid | **0.950** (1.4%) | 0.803 (14.7%) |
+| ProtectAI DeBERTa  | 0.897 (10.4%) | **0.866** (15.7%) |
+| Prompt Guard 2     | 0.853 (1.2%) | 0.527 (9.0%) |
+
+AgentShield is significantly better in distribution; on the held-out set the
+DeBERTa classifier is significantly better (dF1 -0.062, p = 0.003), mainly on
+new wordings of direct injection. Prompt Guard 2 rarely false-alarms but misses
+most indirect injections, which seldom read as explicit instruction overrides.
+
 ## Layout
 
 ```

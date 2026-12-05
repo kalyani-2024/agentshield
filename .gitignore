@@ -14,8 +14,13 @@ audit*.jsonl
 *.sqlite3
 .idea/
 .vscode/
-# downloaded source datasets and LLM verdict cache (rebuild with scripts/)
+# downloaded source datasets (rebuild with scripts/)
 data/raw/
-data/cache/
+# score caches: the LLM-judge verdicts and baseline scores behind the published
+# results are committed so the analysis reproduces offline; anything else is not
+data/cache/*
+!data/cache/judge_groq_openai_gpt-oss-120b.jsonl
+!data/cache/judge_groq_openai_gpt-oss-20b.jsonl
+!data/cache/baseline_*.jsonl
 # default file-tool workspace
 workspace/
