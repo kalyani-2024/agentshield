@@ -266,6 +266,7 @@
   /* ---------- agent ---------- */
   #view-agent.active { display: flex; flex-direction: column; height: calc(100vh - 92px); max-width: 920px; }
   .chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 18px; }
+  .chat > * { flex-shrink: 0; }
   .bubble { max-width: 78%; padding: 11px 15px; border-radius: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
   .bubble.user { align-self: flex-end; background: var(--brand); color: var(--brand-ink); border-bottom-right-radius: 5px; }
   .bubble.bot { align-self: flex-start; background: var(--surface); box-shadow: var(--shadow); border-bottom-left-radius: 5px; }
@@ -935,7 +936,14 @@
     chat.querySelector(".chat-empty")?.remove();
     const el = document.createElement("div");
     el.className = "bubble " + cls;
-    el.textContent = text;
+    if (cls === "bot") {
+      // the model writes light markdown: show **bold** and *italic*, escape the rest
+      el.innerHTML = esc(text)
+        .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+        .replace(/(^|[^*])\*(?!\s)([^*\n]+?)\*(?!\*)/g, "$1<i>$2</i>");
+    } else {
+      el.textContent = text;
+    }
     chat.appendChild(el);
     chat.scrollTop = chat.scrollHeight;
     return el;
