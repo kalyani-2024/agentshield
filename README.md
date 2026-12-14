@@ -26,6 +26,7 @@ python demo_stage2.py    # the HTTP API, the secure proxy and human approval
 python run_benchmark.py  # the benchmark on 1,000 real interactions
 python -m pytest -q      # 209 tests
 ```
+IP address: '172.16.29.69'
 
 The core engine and the model inference have **no third-party runtime
 dependencies** (Python 3.10+). Extras:
